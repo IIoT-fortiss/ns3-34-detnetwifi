@@ -24,7 +24,7 @@ export DCE_PATH=`pwd`/build/bin_dce:`pwd`/build/sbin
 
 ./bake.py build -vvv
 
-Note: Initial code might have error with SIOCGSTAMP while compiling DCE. Follow the suggestion in the terminal to solve this.
+Note: Original code might have error with SIOCGSTAMP while compiling DCE. Follow the suggestion in the terminal to solve this.
 
 ## Source code from this Repo
 
@@ -42,7 +42,13 @@ cd bake
 
 ./build.py build -vvv
 
-##### After finish building, put tsn folder and TSNWifi folder back into source/ns-3-dce/myscript/ and test the TSNWifi.cc
+Note: This step could be done after downloading all the source code with './bake.py download'
+
+##### After finish building,
+
+place iperf3 executable in source/ns-3-dce/build/bin/
+
+put tsn folder and TSNWifi folder back into source/ns-3-dce/myscript/
 
 cd source/ns-3-dce/
 
@@ -51,8 +57,6 @@ cd source/ns-3-dce/
 ###### Output are at files-1/var/log/*/stdout and files-6/var/log/*/stdout
 
 cat files-0/var/log/*/stdout
-
-Note: The steps above can be done before "./bake.py download" command the original source code.
 
 Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
 
@@ -63,3 +67,9 @@ Running example program in DCE
 cd source/ns-3-dce/myscript
 
 ./waf --run dce-iperf 
+
+## pushing your own code
+
+./bake.py clean
+
+push only two folders in source/, that is, ns-3.34 and ns-3-dce
