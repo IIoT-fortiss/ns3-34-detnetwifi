@@ -1,6 +1,6 @@
 # DetNetWiFi-ns3
 
-DetNetWiFi simulation framework
+DetNetWiFi simulation framework with modified code to accomodate TAS model in ns-3-dce/myscript/tsn/
 
 ## Initial Installation
 
@@ -26,9 +26,9 @@ export DCE_PATH=`pwd`/build/bin_dce:`pwd`/build/sbin
 
 Note: Initial code might have error with SIOCGSTAMP while compiling DCE. Follow the suggestion in the terminal to solve this.
 
-## Source code from this git
+## Source code from this Repo
 
-1) Move folder detnetwifi-ns3/ns-3-dce/myscripts/tsn/ and detnetwifi-ns3/ns-3-dce/myscripts/TSNWifi/ somewhere else before building again.
+##### Move folder detnetwifi-ns3/ns-3-dce/myscripts/tsn/ and detnetwifi-ns3/ns-3-dce/myscripts/TSNWifi/ somewhere else before building again.
 
 cd detnetwifi-ns3
 
@@ -36,19 +36,25 @@ mv -v ns-3-dce/myscripts/tsn/ .
 
 mv -v ns-3-dce/myscripts/TSNWifi/ .
 
-2) Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build again.
+##### Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build again.
 
 cd bake
 
 ./build.py build -vvv
 
-3) After finish building, put tsn and TSNWifi folder back into source/ns-3-dce/myscript/ and test the TSNWifi.cc
+##### After finish building, put tsn folder and TSNWifi folder back into source/ns-3-dce/myscript/ and test the TSNWifi.cc
 
 cd source/ns-3-dce/
 
 ./waf --run TSNWifi
 
-Note: This step can be done before downloading the original source code.
+###### Output are at files-1/var/log/*/stdout and files-6/var/log/*/stdout
+
+cat files-0/var/log/*/stdout
+
+Note: The steps above can be done before "./bake.py download" command the original source code.
+
+Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
 
 ## Run code in DCE
 
