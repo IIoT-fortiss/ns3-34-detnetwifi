@@ -187,7 +187,7 @@ UdpClient::Send (void)
     {
       peerAddressStringStream << Ipv6Address::ConvertFrom (m_peerAddress);
     }
-
+  //NS_LOG_INFO("...............................................................................................................");
   if ((m_socket->Send (p)) >= 0)
     {
       ++m_sent;
@@ -196,7 +196,6 @@ UdpClient::Send (void)
                                     << peerAddressStringStream.str () << " Uid: "
                                     << p->GetUid () << " Time: "
                                     << (Simulator::Now ()).As (Time::S));
-
     }
   else
     {

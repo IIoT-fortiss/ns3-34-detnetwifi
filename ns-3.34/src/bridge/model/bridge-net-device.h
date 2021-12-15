@@ -22,6 +22,7 @@
 #include "ns3/mac48-address.h"
 #include "ns3/nstime.h"
 #include "ns3/bridge-channel.h"
+#include "ns3/queue-disc-container.h"
 #include <stdint.h>
 #include <string>
 #include <map>
@@ -193,7 +194,7 @@ private:
    * Defined and unimplemented to avoid misuse
    */
   BridgeNetDevice (const BridgeNetDevice &);
-
+  
   /**
    * \brief Copy constructor
    *

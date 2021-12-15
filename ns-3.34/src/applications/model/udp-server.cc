@@ -189,6 +189,7 @@ UdpServer::HandleRead (Ptr<Socket> socket)
                            " TXtime: " << seqTs.GetTs () <<
                            " RXtime: " << Simulator::Now () <<
                            " Delay: " << Simulator::Now () - seqTs.GetTs ());
+              //NS_LOG_INFO ("...........................................................................................");
             }
           else if (Inet6SocketAddress::IsMatchingType (from))
             {

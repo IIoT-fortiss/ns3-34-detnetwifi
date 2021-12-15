@@ -23,7 +23,12 @@
 #include "ns3/boolean.h"
 #include "ns3/simulator.h"
 #include "ns3/uinteger.h"
-
+#include "ns3/socket.h"
+#include "ns3/traffic-control-layer.h"
+#include "ns3/ipv4-l3-protocol.h"
+#include "ns3/socket.h"
+#include "ns3/ipv4-queue-disc-item.h"
+#include "ns3/queue-disc-container.h"
 /**
  * \file
  * \ingroup bridge
@@ -144,31 +149,106 @@ BridgeNetDevice::ForwardUnicast (Ptr<NetDevice> incomingPort, Ptr<const Packet> 
   NS_LOG_DEBUG ("LearningBridgeForward (incomingPort=" << incomingPort->GetInstanceTypeId ().GetName ()
                                                        << ", packet=" << packet << ", protocol="<<protocol
                                                        << ", src=" << src << ", dst=" << dst << ")");
+  //////////
+  bool mayFragment = true;
+  
+  // we need a copy of the packet with its tags in case we need to invoke recursion.
+  Ptr<Packet> pktCopyWithTags = packet->Copy ();
 
+  uint8_t ttl = 64;
+  SocketIpTtlTag ipTtlTag;
+  bool ipTtlTagFound = pktCopyWithTags->RemovePacketTag (ipTtlTag);
+  if (ipTtlTagFound)
+    {
+      ttl = ipTtlTag.GetTtl ();
+    }
+
+  uint8_t tos = 0;
+  SocketIpTosTag ipTosTag;
+  bool ipTosTagFound = pktCopyWithTags->RemovePacketTag (ipTosTag);
+  if (ipTosTagFound)
+    {
+      tos = ipTosTag.GetTos ();
+    }
+
+  // can construct the header here
+  Ptr<Ipv4L3Protocol> obj = Create<Ipv4L3Protocol> ();
+  Ipv4Header hdr;
+  Ipv4Header IPv4hrd;
+  Ipv4Address destination;
+  Ipv4Address source;
+  if (packet->PeekHeader (IPv4hrd))
+  {        //Let's see if this packet is intended to this node
+      destination = IPv4hrd.GetDestination();
+      source = IPv4hrd.GetSource();
+      NS_LOG_INFO ("IPv4 Header From: " << source << " To: " << destination );
+      hdr = obj->BuildHeader (source, destination, protocol, packet->GetSize (), ttl, tos, mayFragment);
+  }
+  
+  Ptr<TrafficControlLayer> tc;
+  if(tc == 0){
+    tc = m_node->GetObject<TrafficControlLayer> ();
+  }
+  
+  NS_ASSERT (tc != 0);
+  
+  //////////
   Learn (src, incomingPort);
   Ptr<NetDevice> outPort = GetLearnedState (dst);
+  if(tc->GetRootQueueDiscOnDevice(incomingPort)!=0){
+        NS_LOG_LOGIC ("incoming port have tc!!!----------------------------");
+  }
+  if(tc->GetRootQueueDiscOnDevice(outPort)!=0){
+        NS_LOG_LOGIC ("outPort have tc!!!----------------------------");
+  }
+  
   if (outPort != NULL && outPort != incomingPort)
+  {
+    NS_LOG_LOGIC ("Learning bridge state says to use port `" << outPort->GetInstanceTypeId ().GetName () << "'");
+    //if(packet->PeekHeader (IPv4hrd) && tc->GetRootQueueDiscOnDevice(outPort)!=0)
+    if(tc->GetRootQueueDiscOnDevice(outPort)!=0)
     {
-      NS_LOG_LOGIC ("Learning bridge state says to use port `" << outPort->GetInstanceTypeId ().GetName () << "'");
-      outPort->SendFrom (packet->Copy (), src, dst, protocol);
+          Ptr<Ipv4QueueDiscItem> item = Create<Ipv4QueueDiscItem> (outPort, packet->Copy(), src, dst, protocol, hdr);
+          
+          tc->fromBridge();
+          tc->Send (outPort, item);
+          NS_LOG_INFO ("Unicast: Send through TrafficControlLayer.");
     }
+    else{
+          outPort->SendFrom (packet->Copy (), src, dst, protocol);  
+          NS_LOG_INFO ("Unicast: Send without TrafficControlLayer.");   
+    }
+  }
   else
+  {
+    NS_LOG_LOGIC ("No learned state: send through all ports");
+    for (std::vector< Ptr<NetDevice> >::iterator iter = m_ports.begin ();
+          iter != m_ports.end (); iter++)
     {
-      NS_LOG_LOGIC ("No learned state: send through all ports");
-      for (std::vector< Ptr<NetDevice> >::iterator iter = m_ports.begin ();
-           iter != m_ports.end (); iter++)
-        {
-          Ptr<NetDevice> port = *iter;
-          if (port != incomingPort)
-            {
-              NS_LOG_LOGIC ("LearningBridgeForward (" << src << " => " << dst << "): " 
-                                                      << incomingPort->GetInstanceTypeId ().GetName ()
-                                                      << " --> " << port->GetInstanceTypeId ().GetName ()
-                                                      << " (UID " << packet->GetUid () << ").");
-              port->SendFrom (packet->Copy (), src, dst, protocol);
-            }
-        }
+      Ptr<NetDevice> port = *iter;
+      if (port != incomingPort)
+      {
+        NS_LOG_LOGIC ("LearningBridgeForward (" << src << " => " << dst << "): " 
+                                                << incomingPort->GetInstanceTypeId ().GetName ()
+                                                << " --> " << port->GetInstanceTypeId ().GetName ()
+                                                << " (UID " << packet->GetUid () << ").");
+          //if(packet->PeekHeader (IPv4hrd) && tc->GetRootQueueDiscOnDevice(port)!=0)
+          if(tc->GetRootQueueDiscOnDevice(port)!=0)
+          {
+                Ptr<Ipv4QueueDiscItem> item = Create<Ipv4QueueDiscItem> (port, packet->Copy(), src, dst, protocol, hdr);
+
+                tc->fromBridge();
+                tc->Send (port, item);
+                NS_LOG_INFO ("Unicast: Send through TrafficControlLayer.");
+          }
+          else
+          {
+                port->SendFrom (packet->Copy (), src, dst, protocol); 
+                NS_LOG_INFO ("Unicast: Send without TrafficControlLayer.");    
+          }  
+      }
     }
+  }
 }
 
 void
@@ -398,6 +478,7 @@ BridgeNetDevice::SendFrom (Ptr<Packet> packet, const Address& src, const Address
   if (!dst.IsGroup ())
     {
       Ptr<NetDevice> outPort = GetLearnedState (dst);
+      
       if (outPort != NULL) 
         {
           outPort->SendFrom (packet, src, dest, protocolNumber);

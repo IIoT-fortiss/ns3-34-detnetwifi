@@ -23,6 +23,7 @@
 
 #include "ns3/net-device-container.h"
 #include "ns3/object-factory.h"
+#include "ns3/queue-disc-container.h"
 #include <string>
 
 /**

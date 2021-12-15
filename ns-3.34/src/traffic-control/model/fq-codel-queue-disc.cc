@@ -229,6 +229,7 @@ FqCoDelQueueDisc::SetAssociativeHash (uint32_t flowHash)
 bool
 FqCoDelQueueDisc::DoEnqueue (Ptr<QueueDiscItem> item)
 {
+  //NS_LOG_DEBUG("mac address: " << item->Print());
   NS_LOG_FUNCTION (this << item);
 
   uint32_t flowHash, h;

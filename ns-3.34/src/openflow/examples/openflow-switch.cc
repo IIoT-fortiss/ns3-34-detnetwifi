@@ -47,7 +47,7 @@ using namespace ns3;
 
 NS_LOG_COMPONENT_DEFINE ("OpenFlowCsmaSwitchExample");
 
-bool verbose = false;
+bool verbose = true;
 bool use_drop = false;
 ns3::Time timeout = ns3::Seconds (0);
 
@@ -99,6 +99,8 @@ main (int argc, char *argv[])
       LogComponentEnable ("OpenFlowCsmaSwitchExample", LOG_LEVEL_INFO);
       LogComponentEnable ("OpenFlowInterface", LOG_LEVEL_INFO);
       LogComponentEnable ("OpenFlowSwitchNetDevice", LOG_LEVEL_INFO);
+      LogComponentEnable("UdpClient", LOG_LEVEL_INFO);
+		  LogComponentEnable("UdpServer", LOG_LEVEL_INFO);
     }
 
   //
@@ -150,38 +152,34 @@ main (int argc, char *argv[])
   NS_LOG_INFO ("Assign IP Addresses.");
   Ipv4AddressHelper ipv4;
   ipv4.SetBase ("10.1.1.0", "255.255.255.0");
-  ipv4.Assign (terminalDevices);
+  Ipv4InterfaceContainer Interfaces;
+	Interfaces = ipv4.Assign (terminalDevices);
+  
 
   // Create an OnOff application to send UDP datagrams from n0 to n1.
   NS_LOG_INFO ("Create Applications.");
   uint16_t port = 9;   // Discard port (RFC 863)
 
-  OnOffHelper onoff ("ns3::UdpSocketFactory",
-                     Address (InetSocketAddress (Ipv4Address ("10.1.1.2"), port)));
-  onoff.SetConstantRate (DataRate ("500kb/s"));
+  // ======================================================================
+	// UDP flow without Echo (with echo are commented out)
+	// ----------------------------------------------------------------------
+	int serverPort = 9;
+	int packetNumber = 100;
+	int simulationTime = 10;
+	int interval = 100;
+	UdpServerHelper echoServer(serverPort);
+	ApplicationContainer serverAppUDP = echoServer.Install(terminals.Get(0));
+	serverAppUDP.Start (Seconds (1.0));
+	serverAppUDP.Stop (Seconds (simulationTime));
 
-  ApplicationContainer app = onoff.Install (terminals.Get (0));
-  // Start the application
-  app.Start (Seconds (1.0));
-  app.Stop (Seconds (10.0));
-
-  // Create an optional packet sink to receive these packets
-  PacketSinkHelper sink ("ns3::UdpSocketFactory",
-                         Address (InetSocketAddress (Ipv4Address::GetAny (), port)));
-  app = sink.Install (terminals.Get (1));
-  app.Start (Seconds (0.0));
-
-  //
-  // Create a similar flow from n3 to n0, starting at time 1.1 seconds
-  //
-  onoff.SetAttribute ("Remote",
-                      AddressValue (InetSocketAddress (Ipv4Address ("10.1.1.1"), port)));
-  app = onoff.Install (terminals.Get (3));
-  app.Start (Seconds (1.1));
-  app.Stop (Seconds (10.0));
-
-  app = sink.Install (terminals.Get (0));
-  app.Start (Seconds (0.0));
+	UdpClientHelper echoClient (Interfaces.GetAddress(1), serverPort);
+	echoClient.SetAttribute("MaxPackets", UintegerValue(packetNumber));
+	echoClient.SetAttribute("Interval", TimeValue (MilliSeconds(interval)));
+	echoClient.SetAttribute("PacketSize", UintegerValue(1024));
+	ApplicationContainer clientAppUDP = echoClient.Install (terminals.Get(1));
+	
+	clientAppUDP.Start (Seconds (2.0));
+ 	clientAppUDP.Stop (Seconds (simulationTime));
 
   NS_LOG_INFO ("Configure Tracing.");
 
@@ -189,8 +187,8 @@ main (int argc, char *argv[])
   // Configure tracing of all enqueue, dequeue, and NetDevice receive events.
   // Trace output will be sent to the file "openflow-switch.tr"
   //
-  AsciiTraceHelper ascii;
-  csma.EnableAsciiAll (ascii.CreateFileStream ("openflow-switch.tr"));
+  //AsciiTraceHelper ascii;
+  //csma.EnableAsciiAll (ascii.CreateFileStream ("openflow-switch.tr"));
 
   //
   // Also configure some tcpdump traces; each interface will be traced.
@@ -199,12 +197,14 @@ main (int argc, char *argv[])
   // and can be read by the "tcpdump -r" command (use "-tt" option to
   // display timestamps correctly)
   //
-  csma.EnablePcapAll ("openflow-switch", false);
+  //csma.EnablePcapAll ("openflow-switch", false);
 
   //
   // Now, do the actual simulation.
   //
+  Simulator::Schedule (Seconds (0), &Ipv4GlobalRoutingHelper::PopulateRoutingTables);
   NS_LOG_INFO ("Run Simulation.");
+  Simulator::Stop (Seconds (simulationTime));
   Simulator::Run ();
   Simulator::Destroy ();
   NS_LOG_INFO ("Done.");

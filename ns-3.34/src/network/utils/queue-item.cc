@@ -82,6 +82,17 @@ QueueDiscItem::QueueDiscItem (Ptr<Packet> p, const Address& addr, uint16_t proto
   NS_LOG_FUNCTION (this << p << addr << protocol);
 }
 
+QueueDiscItem::QueueDiscItem (Ptr<NetDevice> port, Ptr<Packet> p, const Address & src, const Address & addr, uint16_t protocol)
+  : QueueItem (p),
+    m_address (addr),
+    m_protocol (protocol),
+    m_txq (0)
+{
+  NS_LOG_FUNCTION (this << port << p << src << addr << protocol);
+  m_outPort = port;
+  m_src = src;
+}
+
 QueueDiscItem::~QueueDiscItem()
 {
   NS_LOG_FUNCTION (this);
@@ -92,6 +103,20 @@ QueueDiscItem::GetAddress (void) const
 {
   NS_LOG_FUNCTION (this);
   return m_address;
+}
+
+Address
+QueueDiscItem::GetSource (void) const
+{
+  NS_LOG_FUNCTION (this);
+  return m_src;
+}
+
+Ptr<NetDevice> 
+QueueDiscItem::GetOutPort (void) const
+{
+  NS_LOG_FUNCTION (this);
+  return m_outPort;
 }
 
 uint16_t

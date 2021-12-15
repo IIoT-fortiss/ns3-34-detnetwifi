@@ -33,6 +33,15 @@ Ipv4QueueDiscItem::Ipv4QueueDiscItem (Ptr<Packet> p, const Address& addr,
 {
 }
 
+Ipv4QueueDiscItem::Ipv4QueueDiscItem (Ptr<NetDevice> port, Ptr<Packet> p, 
+                                      const Address& src, const Address& addr,
+                                      uint16_t protocol, const Ipv4Header & header)
+  : QueueDiscItem (port, p, src, addr, protocol),
+    m_header (header),
+    m_headerAdded (false)
+{
+}
+
 Ipv4QueueDiscItem::~Ipv4QueueDiscItem ()
 {
   NS_LOG_FUNCTION (this);

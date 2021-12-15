@@ -22,6 +22,7 @@
 #include "ns3/packet.h"
 #include "ns3/queue-item.h"
 #include "ipv4-header.h"
+#include "ns3/net-device.h"
 
 namespace ns3 {
 
@@ -43,6 +44,7 @@ public:
    * \param header the IPv4 header
    */
   Ipv4QueueDiscItem (Ptr<Packet> p, const Address & addr, uint16_t protocol, const Ipv4Header & header);
+  Ipv4QueueDiscItem (Ptr<NetDevice> port, Ptr<Packet> p, const Address & src, const Address & addr, uint16_t protocol, const Ipv4Header & header);
 
   virtual ~Ipv4QueueDiscItem ();
 

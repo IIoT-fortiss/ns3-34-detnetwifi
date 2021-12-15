@@ -649,7 +649,7 @@ RrMultiUserScheduler::ComputeDlMuInfo (void)
   std::size_t nRusAssigned = m_txParams.GetPsduInfoMap ().size ();
   std::size_t nCentral26TonesRus;
   HeRu::RuType ruType = HeRu::GetEqualSizedRusForStations (bw, nRusAssigned, nCentral26TonesRus);
-
+  //printf("%lu stations are being assigned a type %d RU\n", nRusAssigned, ruType);
   NS_LOG_DEBUG (nRusAssigned << " stations are being assigned a " << ruType << " RU");
 
   if (!m_useCentral26TonesRus || m_candidates.size () == nRusAssigned)
@@ -790,7 +790,6 @@ RrMultiUserScheduler::ComputeDlMuInfo (void)
                               { return a.credits > b.credits; });
 
   NS_LOG_DEBUG ("Next station to serve has AID=" << m_staList[primaryAc].front ().aid);
-
   return dlMuInfo;
 }
 

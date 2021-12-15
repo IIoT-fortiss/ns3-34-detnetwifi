@@ -21,7 +21,7 @@
 #include "ns3/bridge-net-device.h"
 #include "ns3/node.h"
 #include "ns3/names.h"
-
+#include "ns3/traffic-control-layer.h"
 /**
  * \file
  * \ingroup bridge

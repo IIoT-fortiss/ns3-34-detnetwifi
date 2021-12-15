@@ -24,6 +24,8 @@
 #include "ns3/net-device.h"
 #include "ns3/node.h"
 #include "ns3/queue-item.h"
+#include "ns3/mac48-address.h"
+#include "ns3/packet.h"
 #include <map>
 #include <vector>
 
@@ -195,6 +197,8 @@ public:
    */
   virtual void Send (Ptr<NetDevice> device, Ptr<QueueDiscItem> item);
 
+  virtual void fromBridge();
+
 protected:
 
   virtual void DoDispose (void);
@@ -254,6 +258,9 @@ private:
   /// Map storing the required information for each device with a queue disc installed
   std::map<Ptr<NetDevice>, NetDeviceInfo> m_netDevices;
   ProtocolHandlerList m_handlers;  //!< List of upper-layer handlers
+
+  bool m_fromBridge = false;
+ 
 };
 
 } // namespace ns3

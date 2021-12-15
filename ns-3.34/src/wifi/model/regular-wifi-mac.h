@@ -79,6 +79,8 @@ public:
   void SetForwardUpCallback (ForwardUpCallback upCallback) override;
   void SetLinkUpCallback (Callback<void> linkUp) override;
   void SetLinkDownCallback (Callback<void> linkDown) override;
+  typedef Callback<void, Ptr<WifiMacQueueItem>> VsaCallback;
+  void SetVSACallback (VsaCallback vsaCallback);
   Ptr<WifiRemoteStationManager> GetWifiRemoteStationManager (void) const override;
 
   // Should be implemented by child classes
@@ -165,7 +167,7 @@ protected:
   ForwardUpCallback m_forwardUp; //!< Callback to forward packet up the stack
   Callback<void> m_linkUp;       //!< Callback when a link is up
   Callback<void> m_linkDown;     //!< Callback when a link is down
-
+  VsaCallback m_vsaCallback; 
   Ssid m_ssid; //!< Service Set ID (SSID)
 
   /** This holds a pointer to the TXOP instance for this WifiMac - used

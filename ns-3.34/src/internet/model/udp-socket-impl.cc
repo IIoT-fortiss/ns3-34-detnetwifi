@@ -470,7 +470,6 @@ UdpSocketImpl::DoSend (Ptr<Packet> p)
       m_errno = ERROR_SHUTDOWN;
       return -1;
     } 
-
   if (Ipv4Address::IsMatchingType (m_defaultAddress))
     {
       return DoSendTo (p, Ipv4Address::ConvertFrom (m_defaultAddress), m_defaultPort, GetIpTos ());
@@ -522,7 +521,6 @@ UdpSocketImpl::DoSendTo (Ptr<Packet> p, Ipv4Address dest, uint16_t port, uint8_t
       p->ReplacePacketTag (ipTosTag);
       priority = IpTos2Priority (tos);
     }
-
   if (priority)
     {
       SocketPriorityTag priorityTag;
@@ -555,6 +553,7 @@ UdpSocketImpl::DoSendTo (Ptr<Packet> p, Ipv4Address dest, uint16_t port, uint8_t
   {
     SocketSetDontFragmentTag tag;
     bool found = p->RemovePacketTag (tag);
+    
     if (!found)
       {
         if (m_mtuDiscover)

@@ -24,6 +24,7 @@
 #include "ns3/simple-ref-count.h"
 #include <ns3/address.h>
 #include "ns3/nstime.h"
+#include "ns3/net-device.h"
 
 namespace ns3 {
 
@@ -154,6 +155,7 @@ public:
    * \param protocol the L3 protocol number
    */
   QueueDiscItem (Ptr<Packet> p, const Address & addr, uint16_t protocol);
+  QueueDiscItem (Ptr<NetDevice> port, Ptr<Packet> p, const Address & src, const Address & addr, uint16_t protocol);
 
   virtual ~QueueDiscItem ();
 
@@ -162,6 +164,8 @@ public:
    * \return the MAC address included in this item.
    */
   Address GetAddress (void) const;
+  Address GetSource (void) const;
+  Ptr<NetDevice> GetOutPort (void) const;
 
   /**
    * \brief Get the L3 protocol included in this item
@@ -251,6 +255,9 @@ private:
   uint16_t m_protocol;    //!< L3 Protocol number
   uint8_t m_txq;          //!< Transmission queue index
   Time m_tstamp;          //!< timestamp when the packet was enqueued
+
+  Address m_src;
+  Ptr<NetDevice> m_outPort;
 };
 
 } // namespace ns3

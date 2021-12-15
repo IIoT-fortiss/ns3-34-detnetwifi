@@ -209,14 +209,16 @@ TrafficControlLayer::SetRootQueueDiscOnDevice (Ptr<NetDevice> device, Ptr<QueueD
     {
       // No entry found for this device. Create one.
       m_netDevices[device] = {qDisc, nullptr, QueueDiscVector ()};
+      NS_LOG_DEBUG ("No entry found for this device. Create one.");
     }
   else
     {
-      NS_ABORT_MSG_IF (ndi->second.m_rootQueueDisc,
-                       "Cannot install a root queue disc on a device already having one. "
-                       "Delete the existing queue disc first.");
+      //NS_ABORT_MSG_IF (ndi->second.m_rootQueueDisc,
+        //               "Cannot install a root queue disc on a device already having one. "
+          //             "Delete the existing queue disc first.");
 
       ndi->second.m_rootQueueDisc = qDisc;
+      NS_LOG_DEBUG ("Cannot install a root queue disc on a device already having one. ");
     }
 }
 
@@ -338,6 +340,13 @@ TrafficControlLayer::Receive (Ptr<NetDevice> device, Ptr<const Packet> p,
                            " not found. It isn't forwarded up; it dies here.");
 }
 
+void 
+TrafficControlLayer::fromBridge()
+{
+  NS_LOG_FUNCTION (this);
+  m_fromBridge = true;
+}
+
 void
 TrafficControlLayer::Send (Ptr<NetDevice> device, Ptr<QueueDiscItem> item)
 {
@@ -376,12 +385,14 @@ TrafficControlLayer::Send (Ptr<NetDevice> device, Ptr<QueueDiscItem> item)
       if (!devQueueIface || !devQueueIface->GetTxQueue (txq)->IsStopped ())
         {
           item->AddHeader ();
+
           // a single queue device makes no use of the priority tag
           if (!devQueueIface || devQueueIface->GetNTxQueues () == 1)
             {
               SocketPriorityTag priorityTag;
               item->GetPacket ()->RemovePacketTag (priorityTag);
             }
+          NS_LOG_DEBUG ("Send without QueueDisc.");
           device->Send (item->GetPacket (), item->GetAddress (), item->GetProtocol ());
         }
     }
@@ -389,10 +400,14 @@ TrafficControlLayer::Send (Ptr<NetDevice> device, Ptr<QueueDiscItem> item)
     {
       // Enqueue the packet in the queue disc associated with the netdevice queue
       // selected for the packet and try to dequeue packets from such queue disc
-      item->SetTxQueueIndex (txq);
-
       Ptr<QueueDisc> qDisc = ndi->second.m_queueDiscsToWake[txq];
+      item->SetTxQueueIndex (txq);
       NS_ASSERT (qDisc);
+      if(m_fromBridge == true)
+      {
+        NS_LOG_DEBUG("Got packet from BridgeNetDevice. Sending it to QueueDisc.");
+        qDisc->fromBridge();   
+      }
       qDisc->Enqueue (item);
       qDisc->Run ();
     }

@@ -25,6 +25,7 @@
 #include "ns3/traced-callback.h"
 #include "ns3/queue-item.h"
 #include "ns3/queue-size.h"
+#include "ns3/net-device.h"
 #include <vector>
 #include <map>
 #include <functional>
@@ -516,6 +517,9 @@ public:
   static constexpr const char* INTERNAL_QUEUE_DROP = "Dropped by internal queue";    //!< Packet dropped by an internal queue
   static constexpr const char* CHILD_QUEUE_DISC_DROP = "(Dropped by child queue disc) "; //!< Packet dropped by a child queue disc
   static constexpr const char* CHILD_QUEUE_DISC_MARK = "(Marked by child queue disc) "; //!< Packet marked by a child queue disc
+  
+  void fromBridge();
+  
 
 protected:
   /**
@@ -564,6 +568,10 @@ protected:
   bool Mark (Ptr<QueueDiscItem> item, const char* reason);
 
 private:
+ 
+  bool m_fromBridge = false;
+  
+  
   /**
    * \brief Copy constructor
    * \param o object to copy

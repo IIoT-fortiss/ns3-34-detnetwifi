@@ -260,6 +260,14 @@ public:
       (const Ipv4Header & header, Ptr<const Packet> packet,
           DropReason reason, Ptr<Ipv4> ipv4,
           uint32_t interface);
+  Ipv4Header BuildHeader (
+      Ipv4Address source,
+      Ipv4Address destination,
+      uint8_t protocol,
+      uint16_t payloadSize,
+      uint8_t ttl,
+      uint8_t tos,
+      bool mayFragment);
 
 protected:
 
@@ -318,14 +326,7 @@ private:
    * \param mayFragment true if the packet can be fragmented
    * \return newly created IPv4 header
    */
-  Ipv4Header BuildHeader (
-      Ipv4Address source,
-      Ipv4Address destination,
-      uint8_t protocol,
-      uint16_t payloadSize,
-      uint8_t ttl,
-      uint8_t tos,
-      bool mayFragment);
+  
 
   /**
    * \brief Send packet with route.

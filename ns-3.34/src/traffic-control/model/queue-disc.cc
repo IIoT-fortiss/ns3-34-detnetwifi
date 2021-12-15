@@ -29,6 +29,7 @@
 #include "queue-disc.h"
 #include "ns3/net-device-queue-interface.h"
 #include "ns3/queue.h"
+#include "ns3/ipv4-header.h"
 
 namespace ns3 {
 
@@ -864,9 +865,9 @@ QueueDisc::Enqueue (Ptr<QueueDiscItem> item)
 
   m_stats.nTotalReceivedPackets++;
   m_stats.nTotalReceivedBytes += item->GetSize ();
-
+  
   bool retval = DoEnqueue (item);
-
+  
   if (retval)
     {
       item->SetTimeStamp (Simulator::Now ());
@@ -888,7 +889,7 @@ QueueDisc::Enqueue (Ptr<QueueDiscItem> item)
              m_stats.nTotalEnqueuedPackets);
   NS_ASSERT (m_stats.nTotalReceivedBytes == m_stats.nTotalDroppedBytesBeforeEnqueue +
              m_stats.nTotalEnqueuedBytes);
-
+  
   return retval;
 }
 
@@ -1015,7 +1016,7 @@ QueueDisc::DequeuePacket ()
 
   // First check if there is a requeued packet
   if (m_requeued != 0)
-    {
+    {//NS_LOG_DEBUG("+++++++++++++++++++++++++++++++PacketDequeued");
         // If the queue where the requeued packet is destined to is not stopped, return
         // the requeued packet; otherwise, return an empty packet.
         // If the device does not support flow control, the device queue is never stopped
@@ -1046,7 +1047,7 @@ QueueDisc::DequeuePacket ()
           item = Dequeue ();
           // If the item is not null, add the header to the packet.
           if (item != 0)
-            {
+            {//NS_LOG_DEBUG("+++++++++++++++++++++++++++++++Dequeue. Add header.");
               item->AddHeader ();
             }
           // Here, Linux tries bulk dequeues
@@ -1073,7 +1074,7 @@ bool
 QueueDisc::Transmit (Ptr<QueueDiscItem> item)
 {
   NS_LOG_FUNCTION (this << item);
-
+  
   // if the device queue is stopped, requeue the packet and return false.
   // Note that if the underlying device is tc-unaware, packets are never
   // requeued because the queues of tc-unaware devices are never stopped
@@ -1082,16 +1083,29 @@ QueueDisc::Transmit (Ptr<QueueDiscItem> item)
       Requeue (item);
       return false;
     }
-
+  
   // a single queue device makes no use of the priority tag
   // a device that does not install a device queue interface likely makes no use of it as well
   if (!m_devQueueIface || m_devQueueIface->GetNTxQueues () == 1)
     {
       SocketPriorityTag priorityTag;
-      item->GetPacket ()->RemovePacketTag (priorityTag);
+      //item->GetPacket ()->RemovePacketTag (priorityTag);
+      //NS_LOG_DEBUG ("Removed SocketPriorityTag.");
     }
   NS_ASSERT_MSG (m_send, "Send callback not set");
-  m_send (item);
+  if(m_fromBridge == false)
+  {
+    m_send (item);
+  }
+  else
+  {
+    NS_LOG_DEBUG ("Send out from BridgeNetDevice after QueueDisc.");
+    
+    Ipv4Header header;
+    item->GetPacket()->RemoveHeader(header);
+    item->GetOutPort()->SendFrom (item->GetPacket()->Copy(), item->GetSource(), item->GetAddress (), item->GetProtocol ()); 
+  }
+  
 
   // the behavior here slightly diverges from Linux. In Linux, it is advised that
   // the function called when a packet needs to be transmitted (ndo_start_xmit)
@@ -1116,6 +1130,13 @@ QueueDisc::Transmit (Ptr<QueueDiscItem> item)
     }
 
   return true;
+}
+
+void 
+QueueDisc::fromBridge()
+{
+  NS_LOG_FUNCTION (this);
+  m_fromBridge = true;
 }
 
 } // namespace ns3

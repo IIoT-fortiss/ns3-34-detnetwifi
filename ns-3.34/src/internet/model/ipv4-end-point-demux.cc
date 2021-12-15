@@ -87,7 +87,11 @@ Ipv4EndPointDemux::Allocate (void)
     }
   Ipv4EndPoint *endPoint = new Ipv4EndPoint (Ipv4Address::GetAny (), port);
   m_endPoints.push_back (endPoint);
-  NS_LOG_DEBUG ("Now have >>" << m_endPoints.size () << "<< endpoints.");
+  NS_LOG_DEBUG ("1 Now have >>" << m_endPoints.size () << "<< endpoints.");
+  NS_LOG_DEBUG ("Add endpoint dport=" << endPoint->GetLocalPort ()
+                                                 << " daddr=" << endPoint->GetLocalAddress ()
+                                                 << " sport=" << endPoint->GetPeerPort ()
+                                                 << " saddr=" << endPoint->GetPeerAddress ());
   return endPoint;
 }
 
@@ -119,14 +123,34 @@ Ipv4EndPoint *
 Ipv4EndPointDemux::Allocate (Ptr<NetDevice> boundNetDevice, Ipv4Address address, uint16_t port)
 {
   NS_LOG_FUNCTION (this << address << port << boundNetDevice);
+  Ipv4EndPoint *endPoint = new Ipv4EndPoint (address, port);
+/*  if(port == 5201)
+  {
+    Ipv4Address src = Ipv4Address("192.168.1.1");
+    endPoint = new Ipv4EndPoint (src, port);
+  }
+  else if (port == 49153)
+  {
+    Ipv4Address src = Ipv4Address("192.168.5.1");
+    endPoint = new Ipv4EndPoint (src, port);
+  }
+  else
+    endPoint = new Ipv4EndPoint (address, port);
+*/
   if (LookupLocal (boundNetDevice, address, port) || LookupLocal (0, address, port))
     {
-      NS_LOG_WARN ("Duplicated endpoint.");
-      return 0;
+      NS_LOG_WARN ("Duplicated endpoint at port=" << port << " addr=" << address);
+      //DeAllocate (endPoint);
+      
+      return endPoint;
     }
-  Ipv4EndPoint *endPoint = new Ipv4EndPoint (address, port);
   m_endPoints.push_back (endPoint);
   NS_LOG_DEBUG ("Now have >>" << m_endPoints.size () << "<< endpoints.");
+  NS_LOG_DEBUG ("Add endpoint dport=" << endPoint->GetLocalPort ()
+                                                 << " daddr=" << endPoint->GetLocalAddress ()
+                                                 << " sport=" << endPoint->GetPeerPort ()
+                                                 << " saddr=" << endPoint->GetPeerAddress ());
+  
   return endPoint;
 }
 
@@ -136,6 +160,7 @@ Ipv4EndPointDemux::Allocate (Ptr<NetDevice> boundNetDevice,
                              Ipv4Address peerAddress, uint16_t peerPort)
 {
   NS_LOG_FUNCTION (this << localAddress << localPort << peerAddress << peerPort << boundNetDevice);
+  Ipv4EndPoint *endPoint = new Ipv4EndPoint (localAddress, localPort);
   for (EndPointsI i = m_endPoints.begin (); i != m_endPoints.end (); i++) 
     {
       if ((*i)->GetLocalPort () == localPort &&
@@ -148,7 +173,7 @@ Ipv4EndPointDemux::Allocate (Ptr<NetDevice> boundNetDevice,
           return 0;
         }
     }
-  Ipv4EndPoint *endPoint = new Ipv4EndPoint (localAddress, localPort);
+  
   endPoint->SetPeer (peerAddress, peerPort);
   m_endPoints.push_back (endPoint);
 

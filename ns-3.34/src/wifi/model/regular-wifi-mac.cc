@@ -585,6 +585,13 @@ RegularWifiMac::SetLinkDownCallback (Callback<void> linkDown)
 }
 
 void
+RegularWifiMac::SetVSACallback (VsaCallback vsaCallback)
+{
+  NS_LOG_FUNCTION (this);
+  m_vsaCallback = vsaCallback;
+}
+
+void
 RegularWifiMac::SetQosSupported (bool enable)
 {
   NS_LOG_FUNCTION (this << enable);
@@ -768,6 +775,63 @@ RegularWifiMac::Receive (Ptr<WifiMacQueueItem> mpdu)
   //
   //The derived class may also do some such filtering, but it doesn't
   //hurt to have it here too as a backstop.
+  if(to == Mac48Address::GetBroadcast ())
+  {
+    if (hdr->IsMgt () && hdr->IsAction ())
+    {
+      //NS_LOG_FUNCTION("both mgt and action");
+      WifiActionHeader actionHdr;
+      packet->RemoveHeader (actionHdr);
+
+      switch (actionHdr.GetCategory ())
+      {
+        case WifiActionHeader::VENDOR_SPECIFIC_ACTION:
+
+          switch (actionHdr.GetAction ().vsa)
+            {
+            case WifiActionHeader::TARGET_WAKE_TIME_REQUEST:
+              {
+                
+                NS_LOG_FUNCTION("TARGET_WAKE_TIME_REQUEST");
+                if (!m_vsaCallback.IsNull ()){
+    
+                  m_vsaCallback (mpdu);
+                }
+                else
+                {
+                  NS_LOG_FUNCTION("Missing Callback for TWT request action frames");
+                }
+                
+                
+                return;
+              }
+              case WifiActionHeader::TARGET_WAKE_TIME_RESPOND:
+              {
+                
+                NS_LOG_FUNCTION("TARGET_WAKE_TIME_RESPOND");
+                if (!m_vsaCallback.IsNull ())
+                {  
+                  m_vsaCallback (mpdu);
+                }
+                else
+                {
+                  NS_LOG_FUNCTION("Missing Callback for TWT response action frames");
+                }
+                
+                return;
+              }
+              
+            default:
+              NS_FATAL_ERROR ("Unsupported Action field in Block Ack Action frame");
+              return;
+            }
+        default:
+          NS_FATAL_ERROR ("Unsupported Action frame received");
+          return;
+      }
+    }
+    
+  }
   if (to != GetAddress ())
     {
       return;

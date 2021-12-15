@@ -921,6 +921,12 @@ public:
     BLOCK_ACK_DELBA = 2
   };
 
+  enum VendorSpecificActionValue
+  {
+    TARGET_WAKE_TIME_REQUEST = 0,
+    TARGET_WAKE_TIME_RESPOND = 1,
+  };
+
 
   /**
    * typedef for union of different ActionValues
@@ -931,6 +937,7 @@ public:
     MultihopActionValue multihopAction; ///< multi hop action
     SelfProtectedActionValue selfProtectedAction; ///< self protected action
     BlockAckActionValue blockAck; ///< block ack
+    VendorSpecificActionValue vsa; /// Only TWT available for now
   } ActionValue; ///< the action value
   /**
    * Set action for this Action header.
@@ -1303,6 +1310,119 @@ private:
   uint16_t m_initiator; //!< initiator
   uint16_t m_tid; //!< Traffic ID
   uint16_t m_reasonCode; //!< Not used for now. Always set to 1: "Unspecified reason"
+};
+
+/**
+ * \ingroup wifi
+ * Implement the header for management frames of type Delete Block Ack.
+ */
+class MgtTWTReqHeader : public Header
+{
+public:
+  MgtTWTReqHeader ();
+
+  /**
+   * Register this type.
+   * \return The TypeId.
+   */
+  static TypeId GetTypeId (void);
+
+  TypeId GetInstanceTypeId (void) const;
+  void Print (std::ostream &os) const;
+  uint32_t GetSerializedSize (void) const;
+  void Serialize (Buffer::Iterator start) const;
+  uint32_t Deserialize (Buffer::Iterator start);
+
+  /**
+   * Check if the initiator bit in the DELBA is set.
+   *
+   * \return true if the initiator bit in the DELBA is set,
+   *         false otherwise
+   */
+  bool IsByOriginator (void) const;
+  /**
+   * Return the Traffic ID (TID).
+   *
+   * \return TID
+   */
+  uint8_t GetTid (void) const;
+  /**
+   * Set Traffic ID (TID).
+   *
+   * \param tid traffic ID
+   */
+  void SetTid (uint8_t tid);
+  /**
+   * Set the initiator bit in the DELBA.
+   */
+  void SetByOriginator (void);
+  /**
+   * Un-set the initiator bit in the DELBA.
+   */
+  void SetByRecipient (void);
+
+  /**
+   * 
+  */
+  void SetStaID (uint16_t id);
+
+  /**
+   * 
+  */
+  uint16_t GetStaID (void) const;
+
+  /**
+   * 
+  */
+  void SetWakeTime (uint16_t time);
+
+  /**
+   * 
+  */
+  uint16_t GetWakeTime (void) const;
+
+  /**
+   * 
+  */
+  void SetWakeDuration (uint16_t time);
+
+  /**
+   * 
+  */
+  uint16_t GetWakeDuration (void) const;
+
+  /**
+   * 
+  */
+  void SetWakeInterval (uint16_t time);
+
+  /**
+   * 
+  */
+  uint16_t GetWakeInterval (void) const;
+
+private:
+  /**
+   * Return the raw parameter set.
+   *
+   * \return the raw parameter set
+   */
+  uint16_t GetParameterSet (void) const;
+  /**
+   * Set the parameter set from the given raw value.
+   *
+   * \param params raw parameter set value
+   */
+  void SetParameterSet (uint16_t params);
+
+  uint16_t m_initiator; //!< initiator
+  uint16_t m_tid; //!< Traffic ID
+  uint16_t m_reasonCode; //!< Not used for now. Always set to 1: "Unspecified reason"
+
+  uint16_t m_sta_id;
+  uint16_t m_waketime;
+  uint16_t m_wakeduration;
+  uint16_t m_wakeinterval;
 };
 
 } //namespace ns3
