@@ -1,6 +1,6 @@
 # DetNetWiFi-ns3
 
-DetNetWiFi simulation framework with modified code to accomodate TAS model in ns-3-dce/myscript/tsn/
+DetNetWiFi simulation framework with modified code to accomodate TAS model in ns-3-dce/myscript/TAS/
 
 ## Initial Installation
 
@@ -28,11 +28,11 @@ Note: Original code might have error with SIOCGSTAMP while compiling DCE. Follow
 
 ## Source code from this Repo
 
-##### Move folder detnetwifi-ns3/ns-3-dce/myscripts/tsn/ and detnetwifi-ns3/ns-3-dce/myscripts/TSNWifi/ somewhere else before building again.
+##### Move folder detnetwifi-ns3/ns-3-dce/myscripts/TAS/ and detnetwifi-ns3/ns-3-dce/myscripts/TSNWifi/ somewhere else before building again.
 
 cd detnetwifi-ns3
 
-mv -v ns-3-dce/myscripts/tsn/ .
+mv -v ns-3-dce/myscripts/TAS/ .
 
 mv -v ns-3-dce/myscripts/TSNWifi/ .
 
@@ -48,13 +48,13 @@ Note: This step could be done after downloading all the source code with './bake
 
 place iperf3 executable in source/ns-3-dce/build/bin/
 
-put tsn folder and TSNWifi folder back into source/ns-3-dce/myscript/
+put TAS folder and TSNWifi folder back into source/ns-3-dce/myscript/
 
 cd source/ns-3-dce/
 
 ./waf --run TSNWifi
 
-###### Output are at files-1/var/log/*/stdout and files-6/var/log/*/stdout
+###### Output are at in files-0/var/log/*/ and files-6/var/log/*/
 
 cat files-0/var/log/*/stdout
 
