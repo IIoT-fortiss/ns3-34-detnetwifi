@@ -598,8 +598,8 @@ int
 UnixStreamSocketFd::Getpeername (struct sockaddr *name, socklen_t *namelen)
 {
   Thread *current = Current ();
-  NS_LOG_FUNCTION (this << current << name << *namelen);
-  NS_ASSERT (current != 0);
+  NS_LOG_FUNCTION (this << current << name << *namelen); 
+  NS_ASSERT (current != 0);NS_LOG_DEBUG(*m_peerAddress);
   if (0 != m_peerAddress)
     {
       if (Ns3AddressToPosixAddress (*m_peerAddress, name, namelen) == -1)

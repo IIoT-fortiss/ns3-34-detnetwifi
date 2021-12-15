@@ -10,7 +10,6 @@
 #include "errno.h"
 #include <map>
 
-
 NS_LOG_COMPONENT_DEFINE ("DcePollSelect");
 
 using namespace ns3;

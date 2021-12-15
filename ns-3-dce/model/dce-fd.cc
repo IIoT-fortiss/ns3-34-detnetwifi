@@ -31,7 +31,7 @@
 #include "file-usage.h"
 #include "dce-stdlib.h"
 #include "pipe-fd.h"
-
+#include "ns3/timer.h"
 NS_LOG_COMPONENT_DEFINE ("DceFd");
 
 

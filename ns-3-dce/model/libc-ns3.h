@@ -311,6 +311,7 @@ NATIVE (link)
 NATIVE (symlink)
 NATIVE (nice)
 NATIVE (fchown)
+NATIVE (getentropy)
 
 // SYS/UIO.H
 DCE (readv)
@@ -395,12 +396,17 @@ NATIVE (strftime)
 NATIVE (strptime)
 NATIVE (timegm)
 NATIVE (timelocal)
+NATIVE (clock)
+
 DCE_EXPLICIT (clock_gettime, int, clockid_t, struct timespec *)
 DCE_EXPLICIT (clock_getres, int, clockid_t, struct timespec *)
 
 DCE (timer_create)
 DCE (timer_settime)
 DCE (timer_gettime)
+
+// SENDFILE.h
+NATIVE (sendfile)
 
 // UTIME.H
 DCE (utime)
@@ -434,6 +440,8 @@ DCE (ioctl)
 DCE (sched_yield)
 NATIVE (unshare)
 NATIVE (setns)
+NATIVE (sched_get_priority_max)
+NATIVE (sched_setaffinity)
 
 // POLL.H
 //DCE (poll)
@@ -597,6 +605,7 @@ DCE (vsyslog)
 NATIVE (_setjmp)
 NATIVE (__sigsetjmp)
 NATIVE (siglongjmp)
+NATIVE (longjmp)
 
 // LIBINTL.H
 NATIVE (bindtextdomain)
@@ -738,6 +747,12 @@ NATIVE (error)
 
 NATIVE (dl_iterate_phdr)
 NATIVE (__libc_start_main)
+NATIVE (mprotect)
+NATIVE (getauxval)
+NATIVE (stpcpy)
+NATIVE (makecontext)
+NATIVE (setcontext)
+NATIVE (system)
 
 #undef DCE
 #undef DCET

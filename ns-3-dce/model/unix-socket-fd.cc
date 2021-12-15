@@ -648,7 +648,9 @@ UnixSocketFd::Getsockname (struct sockaddr *name, socklen_t *namelen)
   NS_LOG_FUNCTION (this << current << name << *namelen);
   NS_ASSERT (current != 0);
   Address ad;
-  int status = m_socket->GetSockName (ad);
+  int status = m_socket->GetSockName (ad); 
+  NS_LOG_DEBUG(ad);
+  
   if (status == -1)
     {
       current->err = ErrnoToSimuErrno ();
@@ -665,7 +667,32 @@ int
 UnixSocketFd::Getpeername (struct sockaddr *name, socklen_t *namelen)
 {
   //XXX
-  return -1;
+  /**
+   * @brief In the iperf3's output at command line, 
+   * 'local 0.0.0.0 port 49153 connected to 0.0.0.0 port 0' 
+   * -use --Bind option to get the local address
+   * -add code below with hard-coded ip address to get peer's name
+   * But no effect on the functionality of iperf3
+   */
+  /*
+  Address local_sock;
+  int status = m_socket->GetSockName (local_sock);
+  NS_LOG_DEBUG("local_sock " << local_sock);
+  Address ad;
+
+  ad = InetSocketAddress("192.168.5.1", 49153);
+  //ad = InetSocketAddress("192.168.5.1", 49153);
+
+  if (ad == local_sock){
+    ad = InetSocketAddress("192.168.5.4", 5201);
+  }
+  else 
+    ad = InetSocketAddress("192.168.5.1", 49153);
+  NS_LOG_DEBUG("peer_sock " << ad);
+  Ns3AddressToPosixAddress (ad, name, namelen);
+  */
+  NS_LOG_FUNCTION (this << name << *namelen);
+  return 0;
 }
 int
 UnixSocketFd::Ioctl (unsigned long request, char *argp)

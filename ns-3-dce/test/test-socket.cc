@@ -505,7 +505,7 @@ void test_timestamp ()
   OUTPUT ("RAW recv PEEK ret = " << ret);
 
 
-  if (0 == ioctl (sock, SIOCGSTAMP, &recv_time))
+  if (0 == ioctl (sock, SIOCSARP, &recv_time))
     {
       struct timeval now;
 
