@@ -64,7 +64,7 @@ Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
 
 Running example program in DCE
 
-cd source/ns-3-dce/myscript
+cd source/ns-3-dce
 
 ./waf --run dce-iperf 
 
