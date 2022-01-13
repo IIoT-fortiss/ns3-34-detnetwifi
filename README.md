@@ -4,7 +4,7 @@ DetNetWiFi simulation framework with modified code to accomodate TAS model in ns
 
 ## Initial Installation
 
-Download all the source code and build (https://www.nsnam.org/docs/dce/manual/html/getting-started.html)
+Follow the instrution from https://www.nsnam.org/docs/dce/manual/html/getting-started.html
 
 git clone https://gitlab.com/nsnam/bake.git
 
