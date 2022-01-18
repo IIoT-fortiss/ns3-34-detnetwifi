@@ -2,6 +2,8 @@
 
 DetNetWiFi simulation framework with modified code to accomodate TAS model in ns-3-dce/myscript/TAS/
 
+Note: DCE 1.11 does not support Ubuntu 20.04 (https://github.com/direct-code-execution/ns-3-dce/wiki/Roadmap).
+
 ## Initial Installation
 
 Follow the instrution from https://www.nsnam.org/docs/dce/manual/html/getting-started.html
