@@ -42,7 +42,7 @@ mv -v ns-3-dce/myscripts/TSNWifi/ .
 
 cd bake
 
-./build.py build -vvv
+./bake.py build -vvv
 
 Note: This step could be done after downloading all the source code with './bake.py download'
 
