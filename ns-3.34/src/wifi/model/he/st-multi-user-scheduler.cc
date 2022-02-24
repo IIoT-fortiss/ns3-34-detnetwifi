@@ -146,7 +146,6 @@ StMultiUserScheduler::SelectTxFormat (void)
                           || m_ulTriggerType == TriggerFrameType::BSRP_TRIGGER))
     {
       TxFormat txFormat = TrySendingBasicTf ();
-
       if (txFormat != DL_MU_TX)
         {
           return txFormat;
@@ -275,6 +274,7 @@ StMultiUserScheduler::TrySendingBasicTf (void)
       // serve the station if its queue size is not null
       if (queueSize > 0)
         {
+          NS_LOG_DEBUG ("Add STA: " << candidate.first->address << "to ulCandidates");
           ulCandidates.emplace (queueSize, candidate);
         }
     }
@@ -846,6 +846,7 @@ StMultiUserScheduler::AssignRuIndices (WifiTxVector& txVector)
 MultiUserScheduler::UlMuInfo
 StMultiUserScheduler::ComputeUlMuInfo (void)
 {
+  NS_LOG_FUNCTION (this);
   return UlMuInfo {m_trigger, m_tbPpduDuration, std::move (m_txParams)};
 }
 

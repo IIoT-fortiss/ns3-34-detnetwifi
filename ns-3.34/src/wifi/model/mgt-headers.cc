@@ -1948,6 +1948,7 @@ MgtTWTReqHeader::Serialize (Buffer::Iterator start) const
   i.WriteHtolsbU16 (GetParameterSet ());
   //i.WriteHtolsbU16 (m_reasonCode);
   i.WriteHtolsbU16 (m_sta_id);
+  i.WriteHtolsbU16 (m_sp_id);
   i.WriteHtolsbU16 (m_waketime);
   i.WriteHtolsbU16 (m_wakeduration);
   i.WriteHtolsbU16 (m_wakeinterval);
@@ -1960,6 +1961,7 @@ MgtTWTReqHeader::Deserialize (Buffer::Iterator start)
   SetParameterSet (i.ReadLsbtohU16 ());
   m_reasonCode = i.ReadLsbtohU16 ();
   m_sta_id = i.ReadLsbtohU16();
+  m_sp_id = i.ReadLsbtohU16();
   m_waketime = i.ReadLsbtohU16 ();
   m_wakeduration = i.ReadLsbtohU16 ();
   m_wakeinterval = i.ReadLsbtohU16 ();
@@ -2025,6 +2027,18 @@ uint16_t
 MgtTWTReqHeader::GetStaID (void) const
 {
   return m_sta_id;
+}
+
+void
+MgtTWTReqHeader::SetSpID (uint16_t id)
+{
+  m_sp_id = id;
+}
+
+uint16_t
+MgtTWTReqHeader::GetSpID (void) const
+{
+  return m_sp_id;
 }
 
 void

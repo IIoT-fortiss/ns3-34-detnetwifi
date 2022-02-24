@@ -1374,6 +1374,16 @@ public:
   /**
    * 
   */
+  void SetSpID (uint16_t id);
+
+  /**
+   * 
+  */
+  uint16_t GetSpID (void) const;
+
+  /**
+   * 
+  */
   void SetWakeTime (uint16_t time);
 
   /**
@@ -1420,6 +1430,7 @@ private:
   uint16_t m_reasonCode; //!< Not used for now. Always set to 1: "Unspecified reason"
 
   uint16_t m_sta_id;
+  uint16_t m_sp_id;
   uint16_t m_waketime;
   uint16_t m_wakeduration;
   uint16_t m_wakeinterval;

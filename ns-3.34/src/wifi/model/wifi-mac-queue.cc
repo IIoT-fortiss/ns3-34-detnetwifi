@@ -47,7 +47,8 @@ WifiMacQueue::GetTypeId (void)
                                           &QueueBase::GetMaxSize),
                    MakeQueueSizeChecker ())
     .AddAttribute ("MaxDelay", "If a packet stays longer than this delay in the queue, it is dropped.",
-                   TimeValue (MilliSeconds (500)),
+                   //TimeValue (MilliSeconds (500)),
+                   TimeValue (MilliSeconds (10)),
                    MakeTimeAccessor (&WifiMacQueue::SetMaxDelay),
                    MakeTimeChecker ())
     .AddAttribute ("DropPolicy", "Upon enqueue with full queue, drop oldest (DropOldest) or newest (DropNewest) packet",

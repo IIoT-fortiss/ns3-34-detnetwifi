@@ -132,6 +132,7 @@ HeFrameExchangeManager::StartFrameExchange (Ptr<QosTxop> edca, Time availableTim
 
   if (txFormat == MultiUserScheduler::SU_TX)
     {
+      NS_LOG_INFO ("SU_TX Transmitting packet in Single-User Mode.");
       return VhtFrameExchangeManager::StartFrameExchange (edca, availableTime, initialFrame);
     }
 
@@ -142,7 +143,7 @@ HeFrameExchangeManager::StartFrameExchange (Ptr<QosTxop> edca, Time availableTim
           NS_LOG_DEBUG ("The Multi-user Scheduler returned DL_MU_TX with empty psduMap, do not transmit");
           return false;
         }
-
+      NS_LOG_INFO ("DL_MU_TX Transmitting packet in DL Multi-User Mode.");
       SendPsduMapWithProtection (m_muScheduler->GetDlMuInfo ().psduMap,
                                  m_muScheduler->GetDlMuInfo ().txParams);
       return true;
@@ -157,6 +158,7 @@ HeFrameExchangeManager::StartFrameExchange (Ptr<QosTxop> edca, Time availableTim
         }
 
       NS_ASSERT (m_muScheduler->GetUlMuInfo ().trigger->GetHeader ().IsTrigger ());
+      NS_LOG_DEBUG ("UL_MU_TX Transmitting packet in UL Multi-User Mode.");
       SendPsduMapWithProtection (WifiPsduMap {{SU_STA_ID, GetWifiPsdu (m_muScheduler->GetUlMuInfo ().trigger,
                                                                        m_muScheduler->GetUlMuInfo ().txParams.m_txVector)}},
                                  m_muScheduler->GetUlMuInfo ().txParams);
@@ -477,6 +479,7 @@ HeFrameExchangeManager::SendPsduMap (void)
 
       timerType = WifiTxTimer::WAIT_QOS_NULL_AFTER_BSRP_TF;
       responseTxVector = &txVector;
+
     }
   /*
    * TB PPDU solicited by a Basic Trigger Frame
@@ -489,7 +492,7 @@ HeFrameExchangeManager::SendPsduMap (void)
       NS_ASSERT (m_staMac != 0 && m_staMac->IsAssociated ());
       txVector = m_mac->GetWifiRemoteStationManager ()->GetBlockAckTxVector (m_psduMap.begin ()->second->GetAddr1 (),
                                                                              m_txParams.m_txVector);
-      responseTxVector = &txVector;
+      responseTxVector = &txVector;   
     }
   /*
    * QoS Null frames solicited by a BSRP Trigger Frame
@@ -575,7 +578,6 @@ HeFrameExchangeManager::SendPsduMap (void)
             break;
         }
     }
-
   // transmit the map of PSDUs
   ForwardPsduMapDown (psduMap, m_txParams.m_txVector);
 }

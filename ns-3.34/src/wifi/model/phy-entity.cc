@@ -283,6 +283,15 @@ PhyEntity::EndReceiveField (WifiPpduField field, Ptr<Event> event)
   NS_ASSERT (m_wifiPhy->m_endPhyRxEvent.IsExpired ());
   PhyFieldRxStatus status = DoEndReceiveField (field, event);
   WifiTxVector txVector = event->GetTxVector ();
+  if (m_state->GetState () == WifiPhyState::SLEEP)
+    {
+        Ptr<const WifiPpdu> ppdu1 = event->GetPpdu ();
+        m_wifiPhy->NotifyRxDrop (GetAddressedPsduInPpdu (ppdu1), status.reason);
+        m_state->SwitchMaybeToCcaBusy (GetRemainingDurationAfterField (ppdu1, field));
+        m_endRxPayloadEvents.push_back (Simulator::Schedule (GetRemainingDurationAfterField (ppdu1, field),
+                                                                 &PhyEntity::ResetReceive, this, event));
+        return;
+    }
   if (status.isSuccess) //move to next field if reception succeeded
     {
       StartReceiveField (GetNextField (field, txVector.GetPreambleType ()), event);
@@ -351,7 +360,7 @@ PhyEntity::DoEndReceiveField (WifiPpduField field, Ptr<Event> event)
 {
   NS_LOG_FUNCTION (this << field << *event);
   NS_ASSERT (field != WIFI_PPDU_FIELD_DATA); //handled apart for the time being
-  if (field == WIFI_PPDU_FIELD_PREAMBLE)
+  if (field == WIFI_PPDU_FIELD_PREAMBLE) //dont receive anything during sleep
     {
       return DoEndReceivePreamble (event);
     }
@@ -465,7 +474,8 @@ PhyEntity::StartReceivePreamble (Ptr<WifiPpdu> ppdu, RxPowerWattPerChannelBand r
         break;
       case WifiPhyState::IDLE:
         NS_ASSERT (m_wifiPhy->m_currentEvent == 0);
-        StartPreambleDetectionPeriod (event);
+        //NS_LOG_DEBUG ("Event 0");
+        StartPreambleDetectionPeriod (event);       
         break;
       case WifiPhyState::SLEEP:
         NS_LOG_DEBUG ("Drop packet because in sleep mode");

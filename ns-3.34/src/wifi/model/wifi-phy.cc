@@ -1893,6 +1893,7 @@ WifiPhy::Reset (void)
 void
 WifiPhy::StartReceivePreamble (Ptr<WifiPpdu> ppdu, RxPowerWattPerChannelBand rxPowersW, Time rxDuration)
 {
+  NS_LOG_FUNCTION (this << ppdu);
   WifiModulationClass modulation = ppdu->GetTxVector ().GetModulationClass ();
   auto it = m_phyEntities.find (modulation);
   if (it != m_phyEntities.end ())

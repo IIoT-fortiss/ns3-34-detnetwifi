@@ -932,6 +932,7 @@ FrameExchangeManager::UpdateNav (Ptr<const WifiPsdu> psdu, const WifiTxVector& t
   Time duration = psdu->GetDuration ();
   NS_LOG_DEBUG ("Duration/ID=" << duration);
 
+  //if (psdu->GetAddr1 () == m_self || psdu->GetAddr1 () == Mac48Address::GetBroadcast ())
   if (psdu->GetAddr1 () == m_self)
     {
       // When the received frame’s RA is equal to the STA’s own MAC address, the STA
