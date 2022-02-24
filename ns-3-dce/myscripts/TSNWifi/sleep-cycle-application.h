@@ -23,23 +23,23 @@ namespace ns3
 
             /** \brief Change cycle interval
              */ 
-            void SetWakeInterval (Time interval);
+            void SetWakeInterval (Time interval, int sp);
 
             
             /** \brief Offset before start implementing sleep and resume. 
              *          Device start with resume.
              */ 
-            void SetWakeDuration (Time duration);
+            void SetWakeDuration (Time duration, int sp);
 
             /** \brief Assign sleep time. Wake time will be cycle - sleep time.
              */ 
-            void SetWakeTime (Time wake);
+            void SetWakeTime (Time wake, int sp);
 
             /** \brief Set WifiPhy to sleep and resume
              */
-            void SetWifiPhySleepResume();
-            void SetWifiPhySleep();
-            void SetWifiPhyResume();
+            void SetWifiPhySleepResume(int sp);
+            void SetWifiPhySleep(int sp);
+            void SetWifiPhyResume(int sp);
 
             /**
              *  Phasing action frames
@@ -49,13 +49,16 @@ namespace ns3
             /** \brief This is an inherited function. Code that executes once the application starts
              */
             void StartApplication();
+            void StopApplication();
+            EventId m_sendEvent[100];
             uint16_t m_sta_id;
-            Time m_interval_time; /**< One cycle time of sleep and resume */ 
-            Time m_duration_time; /**< Offset at the start of simulation */ 
-            Time m_wake_time; /**< Sleep time in one m_cycle_time>*/
+            Time m_interval_time[100] = {MilliSeconds (0)}; /**< One cycle time of sleep and resume */ 
+            Time m_duration_time[100] = {MilliSeconds (0)}; /**< Offset at the start of simulation */ 
+            Time m_wake_time[100] = {MilliSeconds (0)}; /**< Sleep time in one m_cycle_time>*/
 
             bool m_activated = false;
-            bool m_running = false;
+            bool m_running[100] = {false};
+            bool m_remain = false;
             
             Ptr<WifiNetDevice> m_wifiDevice; /**< A WifiNetDevice that is attached to this device */  
 

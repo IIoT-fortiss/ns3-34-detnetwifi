@@ -66,6 +66,7 @@ SendActionFrameApplication::SendActionFrameApplication()
 {
     /**Initialized default values*/
     m_sta_id = 0;
+    m_sp_id = 0;
     m_interval_time = 100; //every 100ms
     m_duration_time = 100;
     m_wake_time = 0;
@@ -114,6 +115,14 @@ SendActionFrameApplication::StartApplication()
     ConstructActionFrame();
 }
 
+void
+SendActionFrameApplication::StopApplication()
+{
+    NS_LOG_FUNCTION (this);
+    //m_Event.Cancel ();
+    Simulator::Cancel (m_Event);
+}
+
 void 
 SendActionFrameApplication::ConstructActionFrame()
 {
@@ -142,6 +151,8 @@ SendActionFrameApplication::ConstructActionFrame()
     //reqHdr.SetTid (2);
     //reqHdr.SetBufferSize (0);
     reqHdr.SetStaID(m_sta_id);
+
+    reqHdr.SetSpID(m_sp_id);
     
     reqHdr.SetWakeTime(m_wake_time);
     
@@ -161,8 +172,9 @@ SendActionFrameApplication::ConstructActionFrame()
 void 
 SendActionFrameApplication::SendActionFrame(Ptr<Packet> packet, WifiMacHeader hdr)
 {
+    NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " from AP: " << m_wifiMac->GetAddress () << ", Action Frame Send.");
     m_txop->Queue (packet, hdr);
-    Simulator::Schedule (m_frequency, &SendActionFrameApplication::SendActionFrame, this, packet, hdr);
+    m_Event = Simulator::Schedule (m_frequency, &SendActionFrameApplication::SendActionFrame, this, packet, hdr);
 }
 
 void 
@@ -170,6 +182,13 @@ SendActionFrameApplication::SetStaID (uint16_t id)
 {
     NS_LOG_FUNCTION (this << id);
     m_sta_id = id;
+}
+
+void 
+SendActionFrameApplication::SetSpID (uint16_t id)
+{
+    NS_LOG_FUNCTION (this << id);
+    m_sp_id = id;
 }
 
 void 
@@ -186,6 +205,7 @@ SendActionFrameApplication::SetWakeDuration (uint16_t duration)
         m_duration_time = duration;
     }
     else{
+        NS_LOG_INFO("Duration " << duration << " Interval " << m_interval_time);
         NS_FATAL_ERROR ("Wake Duration should not exceed Wake Interval");
     }
 }

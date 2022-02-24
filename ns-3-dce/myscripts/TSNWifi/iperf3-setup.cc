@@ -37,8 +37,8 @@ void ClientSetup::install (Ptr<Node> ClientNode, std::pair<Ptr<ns3::Ipv4>, uint3
 	serverAddress.Print (serverIp);
 
 	dce.AddArgument (serverIp.str());
-	dce.AddArgument ("-i");
-	dce.AddArgument ("0.1");
+	//dce.AddArgument ("-i");
+	//dce.AddArgument ("0.1");
 	dce.AddArgument ("--time");
 	
 	std::ostringstream oss;
@@ -50,8 +50,8 @@ void ClientSetup::install (Ptr<Node> ClientNode, std::pair<Ptr<ns3::Ipv4>, uint3
 	int nodeId = ClientNode->GetId ();
 	UtilsEnsureDirectoryExists (UtilsGetAbsRealFilePath (nodeId, "/tmp"));
 	apps = dce.InstallInNode (ClientNode);
-	apps.Start (Seconds (1.0));
-	int simulation = runTime + 2;
+	apps.Start (Seconds (0.5));
+	int simulation = runTime + 3;
 	apps.Stop (Seconds (simulation));
 
 }
@@ -62,9 +62,11 @@ DceApplicationHelper ClientSetup::SetTraffic(DceApplicationHelper dce, int traff
         case 1: // interval less than 2ms and 30-100byte pro packet, fixed
             dce.AddArgument ("-u");
 			dce.AddArgument ("-b");
-			dce.AddArgument ("50K");
+			dce.AddArgument ("210K");
 			dce.AddArgument ("-l");
-			dce.AddArgument ("80B");
+			dce.AddArgument ("50B");
+			dce.AddArgument ("--max-pacing-rate");
+			dce.AddArgument ("1900");
             break;
         case 2: // interval less than 2ms and 50byte pro packet, fixed
             dce.AddArgument ("-u");
@@ -79,9 +81,15 @@ DceApplicationHelper ClientSetup::SetTraffic(DceApplicationHelper dce, int traff
         default:
             dce.AddArgument ("-u");
 			dce.AddArgument ("-l");
-			dce.AddArgument ("500b");
+			dce.AddArgument ("99b");
+			dce.AddArgument ("-b");
+			dce.AddArgument ("7.95K");
+			//dce.AddArgument ("-k");
+			//dce.AddArgument ("80");
             break;
         } 
+	dce.AddArgument ("-i");
+	dce.AddArgument ("0.1");
 	return dce;
 }
 
@@ -105,7 +113,7 @@ void ServerSetup::install (Ptr<Node> ServerNode)
 	dce.ResetArguments ();
 	dce.ResetEnvironment ();
 	dce.AddArgument ("-s");
-	//dce.AddArgument ("-d");
+	//dce.AddArgument ("-B 192.168.1.1");
 	dce.AddArgument ("-i");
 	dce.AddArgument ("0.1");
 	

@@ -35,10 +35,10 @@ namespace ns3
       void SetFrequency(int freq);
 
     private:
-      int m_mcs = 11;
-	    double m_frequency = 5; //whether 2.4, 5 or 6 GHz
+      int m_mcs = 9;
+	    double m_frequency = 2.4; //whether 2.4, 5 or 6 GHz
 	    uint8_t m_maxChannelWidth = m_frequency == 2.4 ? 40 : 160;
-      int m_channelWidth = 20;
+      int m_channelWidth = 40;
       int m_gi = 800;
       bool m_useExtendedBlockAck =false;
       NodeContainer m_nodeContainer;

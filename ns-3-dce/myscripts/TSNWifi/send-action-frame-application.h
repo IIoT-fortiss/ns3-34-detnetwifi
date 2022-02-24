@@ -23,6 +23,10 @@ namespace ns3
              */
             void SetStaID(uint16_t ID);
 
+            /** \brief Frequency of sending action frames
+             */
+            void SetSpID(uint16_t ID);
+
             /** \brief Change cycle interval
              */ 
             void SetWakeInterval (uint16_t interval);
@@ -53,7 +57,10 @@ namespace ns3
             /** \brief This is an inherited function. Code that executes once the application starts
              */
             void StartApplication();
+            void StopApplication();
+            EventId m_Event;
             uint16_t m_sta_id; /**< ID of the station that will have this service period>*/
+            uint16_t m_sp_id;
             uint16_t m_interval_time; /**< One cycle time of sleep and resume */ 
             uint16_t m_duration_time; /**< Offset at the start of simulation */ 
             uint16_t m_wake_time; /**< Sleep time in one m_interval_time>*/

@@ -34,7 +34,7 @@ TypeId SleepCycleApplication::GetTypeId()
     static TypeId tid = TypeId("ns3::SleepCycleApplication")
                 .SetParent <Application> ()
                 .AddConstructor<SleepCycleApplication> ()
-                .AddAttribute ("ID", "Id of the station that will have this Service period",
+/*                .AddAttribute ("ID", "Id of the station that will have this Service period",
                       UintegerValue (0),
                       MakeUintegerAccessor (&SleepCycleApplication::m_sta_id),
                       MakeTimeChecker()
@@ -53,7 +53,7 @@ TypeId SleepCycleApplication::GetTypeId()
                       TimeValue (MilliSeconds(0)),
                       MakeTimeAccessor (&SleepCycleApplication::m_wake_time),
                       MakeTimeChecker()
-                      )
+                      )*/
                 ;
     return tid;
 }
@@ -64,12 +64,13 @@ TypeId SleepCycleApplication::GetInstanceTypeId() const
 }
 
 SleepCycleApplication::SleepCycleApplication()
+    : m_sta_id (0),
+      m_sendEvent ()
 {
     /**Initialized default values*/
-    m_sta_id = 0;
-    m_interval_time = MilliSeconds (100); //every 100ms
-    m_duration_time = Seconds(0);
-    m_wake_time = Seconds(0);
+    //m_interval_time[0] = MilliSeconds (100); //every 100ms
+    //m_duration_time[0] = Seconds(0);
+    //m_wake_time[0] = Seconds(0);
 }
 SleepCycleApplication::~SleepCycleApplication()
 {
@@ -113,6 +114,13 @@ SleepCycleApplication::StartApplication()
     m_wifiMac->SetVSACallback(MakeCallback (&SleepCycleApplication::Receive, this));
           
 }
+void
+SleepCycleApplication::StopApplication()
+{
+    NS_LOG_FUNCTION (this);
+    //m_sendEvent.Cancel ();
+    //Simulator::Cancel (m_sendEvent);
+}
 
 void 
 SleepCycleApplication::Receive(Ptr<WifiMacQueueItem> mpdu)
@@ -125,68 +133,103 @@ SleepCycleApplication::Receive(Ptr<WifiMacQueueItem> mpdu)
     Mac48Address from = hdr->GetAddr2 ();
     MgtTWTReqHeader reqHdr;
     packet->PeekHeader (reqHdr);
-    NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " station " << m_sta_id << " received action frame from: " << from << " For Sta's ID: " << reqHdr.GetStaID() << " WakeTime: " << reqHdr.GetWakeTime() << " WakeDuration: " << reqHdr.GetWakeDuration() << " WakeInterval: " << reqHdr.GetWakeInterval());
+    NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " Station " << m_sta_id << " received action frame from: " << from << " For Sta's ID: " << reqHdr.GetStaID());
     //NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " From:" << from << " WakeTime: " << waketime << " WakeDuration: " << wakeduration << " WakeInterval: " << wakeinterval);
+    uint16_t sp_id = reqHdr.GetSpID();
     
-    
-    
-    if(m_activated == true && m_running == false && m_sta_id == reqHdr.GetStaID()){
-        m_running = true;
+    NS_LOG_INFO ("Content:" << " Service Period ID: " << sp_id << " WakeTime: " << reqHdr.GetWakeTime() << " WakeDuration: " << reqHdr.GetWakeDuration() << " WakeInterval: " << reqHdr.GetWakeInterval());
+    uint16_t waketime = reqHdr.GetWakeTime();
+    uint16_t wakeinterval = reqHdr.GetWakeInterval();
+    uint16_t wakeduration = reqHdr.GetWakeDuration();
 
-        uint16_t waketime = reqHdr.GetWakeTime();
-        SetWakeTime(MilliSeconds(waketime));
-        uint16_t wakeduration = reqHdr.GetWakeDuration();
-        SetWakeDuration(MilliSeconds(wakeduration));
-        uint16_t wakeinterval = reqHdr.GetWakeInterval();
-        SetWakeInterval(MilliSeconds(wakeinterval));
+    /*Check the changes in service period parameters*/
+    if(m_running[sp_id] == true && m_sta_id == reqHdr.GetStaID()){
+        if(MilliSeconds(waketime) != m_wake_time[sp_id] || MilliSeconds(wakeinterval) != m_interval_time[sp_id] || MilliSeconds(wakeduration) != m_duration_time[sp_id]){
+            m_running[sp_id] = false;
+            m_sendEvent[sp_id].Cancel();
+            NS_LOG_INFO("...Changes in service id " << sp_id << " m_running[sp_id] " << m_running[sp_id]);
+        }
+    }
+    //NS_LOG_INFO("...Changes in service id " << sp_id << " m_running[sp_id] " << m_running[sp_id] << " m_sta_id " << reqHdr.GetStaID());
+    if(m_activated == true && m_running[sp_id] == false && m_sta_id == reqHdr.GetStaID()){
+        
+        SetWakeTime(MilliSeconds(waketime), sp_id);
+        SetWakeInterval(MilliSeconds(wakeinterval), sp_id);
+        SetWakeDuration(MilliSeconds(wakeduration), sp_id);
+
         Time now = Simulator::Now (); //This is in nanosecond
         int64_t time = now.GetMicroSeconds();
-        int64_t remain = wakeinterval*1000 - time%(wakeinterval*1000); //remaining time to be full 100 millisecond, wakeinterval=100ms
-        
-        NS_LOG_INFO("Time " << time << " Wake Interval " << wakeinterval << " Remain " << remain);
-        Simulator::Schedule (MicroSeconds(remain), &SleepCycleApplication::SetWifiPhySleep, this);
-        Simulator::Schedule (m_wake_time + MicroSeconds(remain), &SleepCycleApplication::SetWifiPhySleepResume, this);
+        int64_t remain = 100*1000 - time%(100*1000); //remaining time to be full 100 millisecond, wakeinterval=100ms
+
+        if(wakeinterval > 100){
+            remain = 1000*1000 - time%(1000*1000);
+        }
+
+        if(m_remain == false){
+            Simulator::Schedule (MicroSeconds(remain), &SleepCycleApplication::SetWifiPhySleep, this, sp_id);
+            m_running[sp_id] = true;
+            NS_LOG_INFO("Time " << time << " Wake Interval " << wakeinterval << " Remain " << remain);
+            Simulator::Schedule (m_wake_time[sp_id] + MicroSeconds(remain), &SleepCycleApplication::SetWifiPhySleepResume, this, sp_id);
+        }
+        else if (m_running[sp_id] == false && m_remain == true){
+            NS_LOG_INFO("Time " << time << " Wake Interval " << wakeinterval << " Remain " << remain);
+            m_running[sp_id] = true;
+            Simulator::Schedule (m_wake_time[sp_id] + MicroSeconds(remain), &SleepCycleApplication::SetWifiPhySleepResume, this, sp_id);
+        }
     }
     return; 
 }
 
 void
-SleepCycleApplication::SetWifiPhySleepResume()
+SleepCycleApplication::SetWifiPhySleepResume(int sp)
 {
     NS_LOG_FUNCTION (this);
-    Simulator::Schedule (Seconds(0), &SleepCycleApplication::SetWifiPhyResume, this);
-    Simulator::Schedule (m_duration_time, &SleepCycleApplication::SetWifiPhySleep, this);
-    Simulator::Schedule (m_interval_time, &SleepCycleApplication::SetWifiPhySleepResume, this);
+    
+    if(m_running[sp] == true){
+        Simulator::Schedule (Seconds(0), &SleepCycleApplication::SetWifiPhyResume, this, sp);
+        Simulator::Schedule (m_duration_time[sp], &SleepCycleApplication::SetWifiPhySleep, this, sp);
+        m_sendEvent[sp] = Simulator::Schedule (m_interval_time[sp], &SleepCycleApplication::SetWifiPhySleepResume, this, sp);
+    } 
 }
 
 void
-SleepCycleApplication::SetWifiPhySleep()
-{   
+SleepCycleApplication::SetWifiPhySleep(int sp)
+{   if(m_remain == false)
+        m_remain = true;
     NS_LOG_FUNCTION (this);
     Ptr<WifiPhy> phy = m_wifiDevice->GetPhy();
     Address myMacAddress = m_wifiDevice->GetAddress();
     if(!phy->IsStateSleep()){
+    //if(!phy->IsStateOff()){
         phy->SetSleepMode();
-        NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " station " << m_sta_id << " with mac address " <<
-                    myMacAddress << " WifiPhy Sleep");
+        //phy->SetOffMode();
+        NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " station " << m_sta_id << " with service id " <<
+                    sp << " WifiPhy Sleep--------------------------------------------------------------");
+    }
+    else{
+        NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " already in sleep state... ");
     }
 }
 
 void
-SleepCycleApplication::SetWifiPhyResume()
+SleepCycleApplication::SetWifiPhyResume(int sp)
 {
     NS_LOG_FUNCTION (this);
 
-    Time resume_time = m_interval_time - m_wake_time;
+    Time resume_time = m_interval_time[sp] - m_wake_time[sp];
     Ptr<WifiPhy> phy = m_wifiDevice->GetPhy();
     Address myMacAddress = m_wifiDevice->GetAddress();
     
     if(phy->IsStateSleep() && resume_time != Seconds(0)){
+    //if(phy->IsStateOff() && resume_time != Seconds(0)){
         phy->ResumeFromSleep();
+        //phy->ResumeFromOff();
+        NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " station " << m_sta_id << " with service id " <<
+                    sp << " WifiPhy Resume--------------------------------------------------------------");
         
-        NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " station " << m_sta_id << " with mac address " <<
-                    myMacAddress << " WifiPhy Resume");
-        
+    }
+    else{
+        NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S) << " already in resume state... ");
     }
 }
 void 
@@ -196,28 +239,29 @@ SleepCycleApplication::SetStaID (uint16_t id)
     m_sta_id = id;
 }
 void 
-SleepCycleApplication::SetWakeInterval (Time interval)
+SleepCycleApplication::SetWakeInterval (Time interval, int sp)
 {
     NS_LOG_FUNCTION (this << interval);
-    m_interval_time = interval;
+    m_interval_time[sp] = interval;
 }
 void 
-SleepCycleApplication::SetWakeDuration (Time duration)
+SleepCycleApplication::SetWakeDuration (Time duration, int sp)
 {
     NS_LOG_FUNCTION (this << duration);
-    if(duration <= m_interval_time){
-        m_duration_time = duration;
+    if(duration <= m_interval_time[sp]){
+        m_duration_time[sp] = duration;
     }
     else{
-        NS_FATAL_ERROR ("Wake Duration should not exceed Wake Interval");
+        NS_LOG_INFO("Duration " << duration << " Interval " << m_interval_time[sp]);
+        NS_FATAL_ERROR ("Wake Duration should not exceed Wake Interval. Duration ");
     }
     
 }
 void 
-SleepCycleApplication::SetWakeTime (Time wake)
+SleepCycleApplication::SetWakeTime (Time wake, int sp)
 {
     NS_LOG_FUNCTION (this << wake);
-    m_wake_time = wake;
+    m_wake_time[sp] = wake;
 }
 
 

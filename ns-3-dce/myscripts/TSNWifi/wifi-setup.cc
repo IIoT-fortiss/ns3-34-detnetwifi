@@ -17,10 +17,29 @@ void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta)
 {
     //NodeContainer APNodeContainer;
 	//APNodeContainer.Create(1);
+	std::string dlAckSeqType {"MU-BAR"};
+	if (dlAckSeqType == "ACK-SU-FORMAT")
+	{
+	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
+						EnumValue (WifiAcknowledgment::DL_MU_BAR_BA_SEQUENCE));
+	}
+   	else if (dlAckSeqType == "MU-BAR")
+	{
+	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
+						EnumValue (WifiAcknowledgment::DL_MU_TF_MU_BAR));
+	}
+   	else if (dlAckSeqType == "AGGR-MU-BAR")
+	{
+	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
+						EnumValue (WifiAcknowledgment::DL_MU_AGGREGATE_TF));
+	}
 	NetDeviceContainer apDevices, staDevices;
 	WifiHelper wifi;
-	wifi.SetStandard (WIFI_STANDARD_80211ax_5GHZ);
-	
+	if(m_frequency == 5)
+		wifi.SetStandard (WIFI_STANDARD_80211ax_5GHZ);
+	else if (m_frequency == 2.4)
+		wifi.SetStandard (WIFI_STANDARD_80211ax_2_4GHZ);
+
 	std::ostringstream oss;	
 	oss << "HeMcs" << m_mcs;
 	wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager","DataMode", StringValue (oss.str ()),
@@ -36,15 +55,23 @@ void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta)
 
 	mac.SetType ("ns3::StaWifiMac", "MaxMissedBeacons", UintegerValue (10000),
 				"Ssid", SsidValue (ssid));
+
 	phy.Set ("ChannelWidth", UintegerValue (m_channelWidth));
 	
 
 	staDevices = wifi.Install (phy, mac, sta);
-	m_netDeviceContainerSTA = staDevices;
 
-	mac.SetMultiUserScheduler ("ns3::RrMultiUserScheduler",
+	// Disable A-MPDU
+	//Ptr<NetDevice> dev = sta.Get (0)->GetDevice (0);
+	//Ptr<WifiNetDevice> wifi_dev = DynamicCast<WifiNetDevice> (dev);
+	//wifi_dev->GetMac ()->SetAttribute ("BE_MaxAmpduSize", UintegerValue (0));
+
+	m_netDeviceContainerSTA = staDevices;
+	phy.EnablePcap ("Station", m_netDeviceContainerSTA.Get (0));
+
+	mac.SetMultiUserScheduler ("ns3::StMultiUserScheduler",
 							"EnableUlOfdma", BooleanValue (true),
-							"EnableBsrp", BooleanValue (false),
+							"EnableBsrp", BooleanValue (true),
 							"UseCentral26TonesRus", BooleanValue (true));
 	
 	mac.SetType ("ns3::ApWifiMac",
@@ -52,8 +79,9 @@ void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta)
 				"Ssid", SsidValue (ssid));
 
 	apDevices = wifi.Install (phy, mac, ap);
-	m_netDeviceContainerAP = apDevices;
 
+	m_netDeviceContainerAP = apDevices;
+	phy.EnablePcap ("AccessPoint", m_netDeviceContainerAP.Get (0));
 	//RngSeedManager::SetSeed (1);
 	//RngSeedManager::SetRun (1);
 	//int64_t streamNumber = 100;

@@ -286,7 +286,7 @@ main (int argc, char *argv[])
 	// Iperf
 	// ----------------------------------------------------------------------
 	int runTime = 4;
-	int trafficNo = 10;
+	int trafficNo = 1;
 	ClientSetup client;
 	client.install(wireNodeContainer.Get(nWire-3), staInterfaces.Get (nWifi-3), runTime, trafficNo);
 
