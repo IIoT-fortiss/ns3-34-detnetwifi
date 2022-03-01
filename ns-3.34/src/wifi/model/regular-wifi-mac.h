@@ -24,6 +24,7 @@
 #include "wifi-mac.h"
 #include "qos-txop.h"
 #include "ssid.h"
+#include "ftm-manager.h"
 #include <set>
 #include <unordered_map>
 
@@ -150,6 +151,39 @@ public:
    * \return the HE capabilities that we support
    */
   HeCapabilities GetHeCapabilities (void) const;
+  /**
+   * Enable or disable FTM. Used for the attribute system. Calls EnableFtm and DisableFtm.
+   * Direct calls to EnableFtm and DisableFtm work as well.
+   *
+   * \param enabled true if FTM should be enabled, false otherwise
+   */
+  void SetFtmEnabled (bool enabled);
+
+  /**
+   * Return whether FTM is enabled or disabled
+   *
+   * \return true if FTM is enabled, false if disabled
+   */
+  bool GetFtmEnabled (void) const;
+
+  /**
+   * Used to enable FTM support on this WifiMac
+   */
+  void EnableFtm (void);
+
+  /**
+   * Used to disable FTM support on this WifiMac
+   */
+  void DisableFtm (void);
+
+  /**
+   * Used to create a new FTM Session as initiator with the specified partner as the responder
+   *
+   * \param partner the MAC address of the STA that should be used as a responder
+   *
+   * \return a smart pointer to the newly created FtmSession or 0 if creation failed
+   */
+  Ptr<FtmSession> NewFtmSession (Mac48Address partner);
 
 protected:
   void DoInitialize () override;
@@ -182,6 +216,7 @@ protected:
   channel access function */
   EdcaQueues m_edca;
 
+  Ptr<FtmManager> m_ftm_manager; //!< FTM Manager for this WifiMac
   /**
    * Accessor for the AC_VO channel access function
    *
@@ -509,6 +544,13 @@ private:
 
   bool m_shortSlotTimeSupported; ///< flag whether short slot time is supported
   bool m_ctsToSelfSupported;     ///< flag indicating whether CTS-To-Self is supported
+
+  bool m_ftm_enabled; //!< Is set to \c true if this WifiMac has FTM enabled
+   /**
+    * This is used when the attribute system is used to enable FTM and WifiPhy has not yet been set.
+    * This enables FTM as soon as the WifiPhy object has been set.
+    */
+  bool m_ftm_enable_later;
 };
 
 } //namespace ns3

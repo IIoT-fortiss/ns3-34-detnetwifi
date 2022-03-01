@@ -70,6 +70,11 @@ RegularWifiMac::RegularWifiMac ()
   SetupEdcaQueue (AC_VI);
   SetupEdcaQueue (AC_BE);
   SetupEdcaQueue (AC_BK);
+  
+  m_ftm_enabled = false;
+  m_ftm_enable_later = false;
+  m_ftm_manager = 0;
+
 }
 
 RegularWifiMac::~RegularWifiMac ()
@@ -116,7 +121,9 @@ RegularWifiMac::DoDispose ()
 
   m_channelAccessManager->Dispose ();
   m_channelAccessManager = 0;
-  
+ 
+  m_ftm_manager = 0;
+
   WifiMac::DoDispose ();
 }
 
@@ -544,6 +551,12 @@ RegularWifiMac::SetWifiPhy (const Ptr<WifiPhy> phy)
   m_channelAccessManager->SetupPhyListener (phy);
   NS_ASSERT (m_feManager != 0);
   m_feManager->SetWifiPhy (phy);
+
+  if (m_ftm_enable_later)
+    {
+      EnableFtm();
+      m_ftm_enable_later = false;
+    }
 }
 
 Ptr<WifiPhy>
@@ -841,7 +854,8 @@ RegularWifiMac::Receive (Ptr<WifiMacQueueItem> mpdu)
     {
       //There is currently only any reason for Management Action
       //frames to be flying about if we are a QoS STA.
-      NS_ASSERT (m_qosSupported);
+      //FTM does not need QoS to transmit its frames, moved to blockAck case
+      //      NS_ASSERT (m_qosSupported);
 
       WifiActionHeader actionHdr;
       packet->RemoveHeader (actionHdr);
@@ -849,7 +863,8 @@ RegularWifiMac::Receive (Ptr<WifiMacQueueItem> mpdu)
       switch (actionHdr.GetCategory ())
         {
         case WifiActionHeader::BLOCK_ACK:
-
+	  {
+	    NS_ASSERT (m_qosSupported);
           switch (actionHdr.GetAction ().blockAck)
             {
             case WifiActionHeader::BLOCK_ACK_ADDBA_REQUEST:
@@ -918,6 +933,31 @@ RegularWifiMac::Receive (Ptr<WifiMacQueueItem> mpdu)
               NS_FATAL_ERROR ("Unsupported Action field in Block Ack Action frame");
               return;
             }
+	  }
+	  case WifiActionHeader::PUBLIC_ACTION: //Take care of FTM frames.
+          {
+            NS_ASSERT_MSG (m_ftm_enabled, "Received Public Action frame but FTM is not enabled!");
+            switch (actionHdr.GetAction().publicAction)
+            {
+              case WifiActionHeader::FTM_REQUEST:
+                {
+                  FtmRequestHeader ftm_req;
+                  packet->RemoveHeader (ftm_req);
+                  m_ftm_manager->ReceivedFtmRequest (from, ftm_req);
+                  return;
+                }
+              case WifiActionHeader::FTM_RESPONSE:
+                {
+                  FtmResponseHeader ftm_res;
+                  packet->RemoveHeader (ftm_res);
+                  m_ftm_manager->ReceivedFtmResponse (from, ftm_res);
+                  return;
+                }
+              default:
+                NS_FATAL_ERROR("Unsupported Public Action frame received");
+                return;
+            }
+	  }
         default:
           NS_FATAL_ERROR ("Unsupported Action frame received");
           return;
@@ -1152,8 +1192,14 @@ RegularWifiMac::GetTypeId (void)
                      "all the addressed stations responded to an MU-BAR Trigger frame (either sent as "
                      "a SU frame or aggregated to PSDUs in the DL MU PPDU), a Basic Trigger Frame or "
                      "a BSRP Trigger Frame.",
-                     MakeTraceSourceAccessor (&RegularWifiMac::m_psduMapResponseTimeoutCallback),
-                     "ns3::RegularWifiMac::PsduMapResponseTimeoutCallback")
+		     MakeTraceSourceAccessor (&RegularWifiMac::m_psduMapResponseTimeoutCallback),
+		     "ns3::RegularWifiMac::PsduMapResponseTimeoutCallback")
+    .AddAttribute ("FTM_Enabled",
+		    "Used to enable support of FTM exchanges.",
+		    BooleanValue (false),
+		    MakeBooleanAccessor (&RegularWifiMac::SetFtmEnabled,
+		   			 &RegularWifiMac::GetFtmEnabled),
+		    MakeBooleanChecker ())
   ;
   return tid;
 }
@@ -1215,5 +1261,63 @@ RegularWifiMac::ConfigureContentionWindow (uint32_t cwMin, uint32_t cwMax)
       ConfigureDcf (i->second, cwMin, cwMax, isDsssOnly, i->first);
     }
 }
+
+void
+RegularWifiMac::SetFtmEnabled (bool enabled)
+{
+  if (enabled)
+    {
+      if (GetWifiPhy() == 0)
+        {
+          m_ftm_enable_later = true;
+          return;
+        }
+      EnableFtm ();
+    }
+  else if (!enabled)
+    {
+      DisableFtm ();
+    }
+}
+
+bool
+RegularWifiMac::GetFtmEnabled (void) const
+{
+  return m_ftm_enabled;
+}
+
+void
+RegularWifiMac::EnableFtm (void)
+{
+  NS_LOG_FUNCTION (this);
+  m_ftm_enabled = true;
+  m_ftm_manager = CreateObject<FtmManager> (GetWifiPhy (), GetTxop ());
+  m_ftm_manager->SetMacAddress(GetAddress());
+  Time::Unit resolution = Time::GetResolution();
+  if (resolution != Time::PS && resolution != Time::FS)
+    {
+      NS_LOG_WARN ("FTM enabled but time resolution not set to PS or FS, FTM results will be less accurate!");
+    }
+}
+
+void
+RegularWifiMac::DisableFtm (void)
+{
+  NS_LOG_FUNCTION (this);
+  m_ftm_enabled = false;
+  m_ftm_manager = 0;
+}
+
+Ptr<FtmSession>
+RegularWifiMac::NewFtmSession (Mac48Address partner)
+{
+  NS_LOG_FUNCTION (this << partner);
+  if (m_ftm_enabled)
+    {
+      return m_ftm_manager->CreateNewSession(partner, FtmSession::FTM_INITIATOR);
+    }
+  return 0;
+}
+
 
 } //namespace ns3
