@@ -1,6 +1,6 @@
 # DetNetWiFi-ns3
 
-DetNetWiFi simulation framework with modified code to accomodate TAS model in ns-3-dce/myscript/TAS/
+DetNetWiFi simulation framework with modified code to accomodate TAS model in  ns-3.34/src/tsn
 
 Note: DCE 1.11 does not support Ubuntu 20.04 (https://github.com/direct-code-execution/ns-3-dce/wiki/Roadmap).
 
@@ -28,7 +28,7 @@ Note: Original code might have error with SIOCGSTAMP while compiling DCE. Follow
 
 ## Source code from this Repo
 
-##### Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build again.
+##### Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build.
 
 cd bake
 
