@@ -56,18 +56,45 @@ cd source/ns-3-dce
 
 ./waf --run dce-iperf 
 
-## pushing your own code
+## Pushing your own code
 
 ./bake.py clean
 
 push only two folders in source/, that is, ns-3.34 and ns-3-dce
 
-## iperf source code
+## Iperf source code
 
 This is version 3.1, combination of two source code below. 
 
-1) https://github.com/RichardWithnell/iperf/tree/dce
+I. https://github.com/RichardWithnell/iperf/tree/dce
 Added compatibility with DCE
 
-2) https://github.com/woody77/iperf/tree/pacing_timer
+II. https://github.com/woody77/iperf/tree/pacing_timer
 Added pacing functionality
+
+### Explaination
+I. is the main repository, copy only "pacing" functionality from II. 
+
+File changes:
+* cjson.c
+* iperf_api.c
+* iperf_api.h
+* iperf.h
+* iperf_util.c
+* iperf_udp.c
+* iperf_tcp.c
+* iperf_locale.c
+
+Note: 
+* Seaŕch for "pacing" in II and add all the required code to I.
+* WIP: Parallel streams, function only with 1 stream now.
+
+### Compiling
+./configure CFLAGS="-g -U_FORTIFY_SOURCE -fPIC" LDFLAGS="-pie -rdynamic" --with-pic --disable-shared --disable-static --without-openssl
+
+make 
+
+
+
+
+
