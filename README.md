@@ -34,19 +34,19 @@ cd bake
 
 ./bake.py build -vvv
 
-##### After finish building
+##### Running TSNWifi
 
-place iperf3 executable in source/ns-3-dce/build/bin/
-
-cd source/ns-3-dce/
+cd source/ns-3.34/
 
 ./waf --run TSNWifi
 
-###### Output are at in files-0/var/log/*/ and files-6/var/log/*/
-
-cat files-0/var/log/*/stdout
-
 Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
+
+## Pushing your own code
+
+./bake.py clean
+
+push only two folders in source/, that is, ns-3.34 and ns-3-dce
 
 ## Run code in DCE
 
@@ -56,11 +56,9 @@ cd source/ns-3-dce
 
 ./waf --run dce-iperf 
 
-## Pushing your own code
+OR
 
-./bake.py clean
-
-push only two folders in source/, that is, ns-3.34 and ns-3-dce
+./waf --run iperf-example
 
 ## Iperf source code
 
@@ -94,7 +92,26 @@ Note:
 
 make 
 
+### How to use iperf
 
+#### iperf3
 
+place iperf3 executable in source/ns-3-dce/build/bin/
+
+change the code from <SetBinary ("iperf");> to <SetBinary ("iperf3");>
+
+Note: Example of how to use iperf is in "iperf-example" folder, including the iperf command in iperf-setup.cc that correspond to D2. Only PCP 5 and 6, because the rest have variable load and interval, which iperf is not capable.
+
+###### Output are at in files-0/var/log/*/ and files-6/var/log/*/
+
+cat files-0/var/log/*/stdout
+
+## Setting up your program in DCE
+
+Point to look out for:
+
+* wscript is needed for your program, check the example from other available program.
+* include dce-module.h to your program
+* when the code was change in ns-3, DCE need to be builded again for the changes to take effect.
 
 
