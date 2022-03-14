@@ -1,4 +1,4 @@
-#include "iperf3-setup.h"
+#include "iperf-setup.h"
 #include "ns3/dce-module.h"
 #include "ns3/ipv4-address-helper.h"
 #include "ns3/ipv4.h"
@@ -11,7 +11,7 @@ namespace ns3
 ClientSetup::ClientSetup(){}
 ClientSetup::~ClientSetup () {}
 
-void ClientSetup::install (Ptr<Node> ClientNode, std::pair<Ptr<ns3::Ipv4>, uint32_t> returnValue, int runTime, int trafficNo)
+void ClientSetup::install (Ptr<Node> ClientNode, std::pair<Ptr<ns3::Ipv4>, uint32_t> returnValue, int runTime, int trafficNo, Time StartTime, Time StopTime)
 {
     DceManagerHelper dceManager;
   	dceManager.SetTaskManagerAttribute ("FiberManagerType", StringValue ("UcontextFiberManager"));
@@ -27,7 +27,7 @@ void ClientSetup::install (Ptr<Node> ClientNode, std::pair<Ptr<ns3::Ipv4>, uint3
 
 	dce.SetStackSize (1 << 20);
 
-	dce.SetBinary ("iperf3");
+	dce.SetBinary ("iperf");
 	dce.ResetArguments ();
 	dce.ResetEnvironment ();
 	dce.AddArgument ("-c");
@@ -44,15 +44,14 @@ void ClientSetup::install (Ptr<Node> ClientNode, std::pair<Ptr<ns3::Ipv4>, uint3
 	std::ostringstream oss;
 	oss << runTime;
 	dce.AddArgument (oss.str());
-	//dce.AddArgument ("-d");
+
 	dce = SetTraffic(dce, trafficNo);
 
 	int nodeId = ClientNode->GetId ();
 	UtilsEnsureDirectoryExists (UtilsGetAbsRealFilePath (nodeId, "/tmp"));
 	apps = dce.InstallInNode (ClientNode);
-	apps.Start (Seconds (0.5));
-	int simulation = runTime + 3;
-	apps.Stop (Seconds (simulation));
+	apps.Start (StartTime);
+	apps.Stop (StopTime);
 
 }
 
@@ -65,18 +64,28 @@ DceApplicationHelper ClientSetup::SetTraffic(DceApplicationHelper dce, int traff
 			dce.AddArgument ("210K");
 			dce.AddArgument ("-l");
 			dce.AddArgument ("50B");
-			dce.AddArgument ("--max-pacing-rate");
-			dce.AddArgument ("1900");
+			//dce.AddArgument ("--max-pacing-rate");
+			//dce.AddArgument ("1900");
             break;
-        case 2: // interval less than 2ms and 50byte pro packet, fixed
+        case 2: // interval less than 2-20ms and 50-1000byte pro packet, fixed
             dce.AddArgument ("-u");
 			dce.AddArgument ("-b");
-			dce.AddArgument ("50K");
+			dce.AddArgument ("400K");
 			dce.AddArgument ("-l");
-			dce.AddArgument ("75B");
+			dce.AddArgument ("500B");
+			//dce.AddArgument ("--max-pacing-rate");
+			//dce.AddArgument ("10000"); //10ms
             break;
         case 3:
-            
+            dce.AddArgument ("-u");
+			dce.AddArgument ("-b");
+			dce.AddArgument ("400K");
+			dce.AddArgument ("-l");
+			dce.AddArgument ("50B");
+			//dce.AddArgument ("--max-pacing-rate");
+			//dce.AddArgument ("10000"); //10ms
+			dce.AddArgument ("-P");
+			dce.AddArgument ("10");
             break;
         default:
             dce.AddArgument ("-u");
@@ -90,6 +99,7 @@ DceApplicationHelper ClientSetup::SetTraffic(DceApplicationHelper dce, int traff
         } 
 	dce.AddArgument ("-i");
 	dce.AddArgument ("0.1");
+	
 	return dce;
 }
 
@@ -109,11 +119,11 @@ void ServerSetup::install (Ptr<Node> ServerNode)
 	dce.SetStackSize (1 << 20);
 
 	// Launch iperf server on node 1
-	dce.SetBinary ("iperf3");
+	dce.SetBinary ("iperf");
 	dce.ResetArguments ();
 	dce.ResetEnvironment ();
 	dce.AddArgument ("-s");
-	//dce.AddArgument ("-B 192.168.1.1");
+	dce.AddArgument ("-u");
 	dce.AddArgument ("-i");
 	dce.AddArgument ("0.1");
 	

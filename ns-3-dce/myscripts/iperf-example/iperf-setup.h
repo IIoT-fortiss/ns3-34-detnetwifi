@@ -26,7 +26,7 @@ namespace ns3
        * @return int 0 if sucessful
        */
 
-      void install (Ptr<ns3::Node> node, std::pair<Ptr<ns3::Ipv4>, uint32_t> returnValue, int simulationTime, int trafficNo);
+      void install (Ptr<ns3::Node> node, std::pair<Ptr<ns3::Ipv4>, uint32_t> returnValue, int simulationTime, int trafficNo, Time StartTime, Time StopTime);
       DceApplicationHelper SetTraffic(DceApplicationHelper dce, int trafficNo);
 
       bool m_udp = true;
