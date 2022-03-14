@@ -110,7 +110,8 @@ cat files-0/var/log/*/stdout
 
 Point to look out for:
 
-* wscript is needed for your program, check the example from other available program.
+* put your program in ns-3-dce/myscript folder.
+* wscript is needed for your program, check out the example from other available program.
 * include dce-module.h to your program
 * when the code was change in ns-3, DCE need to be builded again for the changes to take effect.
 
