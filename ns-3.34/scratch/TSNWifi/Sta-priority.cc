@@ -29,7 +29,7 @@ void StaPrio::install (Ptr<ns3::NetDevice> node)
 		/**
 		 * Use in Sta to tag the packets with all gate opened.
 		*/
-		schedulePlanSta.Add(MilliSeconds(1000),{1,1,1,1,1,1,1,1});
+		schedulePlanSta.Add(Seconds(1000),{1,1,1,1,1,1,1,1});
 	}
 
     tsnHelperSta.SetRootQueueDisc("ns3::TasQueueDisc", "NetDeviceListConfig", NetDeviceListConfigValue(schedulePlanSta), "TimeSource", timeSource,"DataRate", StringValue ("5Mbps"));
