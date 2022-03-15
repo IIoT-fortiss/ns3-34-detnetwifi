@@ -30,7 +30,7 @@
 #include "switch-trace-application.h"
 #include "send-action-frame-application.h"
 #include "wifi-setup.h"
-#include "BBB-priority.h"
+#include "Sta-priority.h"
 
 #include "ns3/on-off-helper.h"
 #include "ns3/packet-sink.h"
@@ -99,7 +99,7 @@ main (int argc, char *argv[])
 	nWire = nWire == 0 ? 3 : nWire;
 	int trafficNo = 1;
 	CommandLine cmd;
-	cmd.AddValue("nWire", "Number of BBB nodes", nWire);
+	cmd.AddValue("nWire", "Number of Sta nodes", nWire);
 	cmd.AddValue("nWifi", "Number of Wifi nodes", nWifi);
 	cmd.AddValue("nSwitch", "Number of Switch", nSwitch);
 	cmd.AddValue("nAP", "Number of Access Point", nAP);
@@ -225,13 +225,13 @@ main (int argc, char *argv[])
 		schedulePlanSwitch0.Add(MilliSeconds(50),{0,0,0,0,0,1,0,0});
 	}
 
-	BBBPrio bbb3;
+	StaPrio bbb3;
 	bbb3.SetPrio(5);
 	bbb3.install(wireDevices.Get(nWire-3));
-	BBBPrio bbb2;
+	StaPrio bbb2;
 	bbb2.SetPrio(5);
 	bbb2.install(wireDevices.Get(nWire-2));
-	BBBPrio bbb1;
+	StaPrio bbb1;
 	bbb1.SetPrio(5);
 	bbb1.install(wireDevices.Get(nWire-1));
 
