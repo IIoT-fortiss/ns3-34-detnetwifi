@@ -58,7 +58,7 @@ void ClientSetup::install (Ptr<Node> ClientNode, std::pair<Ptr<ns3::Ipv4>, uint3
 DceApplicationHelper ClientSetup::SetTraffic(DceApplicationHelper dce, int trafficNo)
 {	
 	switch(trafficNo){
-        case 1: // interval less than 2ms and 30-100byte pro packet, fixed
+        case 6: // interval less than 2ms and 30-100byte pro packet, fixed
             dce.AddArgument ("-u");
 			dce.AddArgument ("-b");
 			dce.AddArgument ("210K");
@@ -67,7 +67,7 @@ DceApplicationHelper ClientSetup::SetTraffic(DceApplicationHelper dce, int traff
 			//dce.AddArgument ("--max-pacing-rate");
 			//dce.AddArgument ("1900");
             break;
-        case 2: // interval less than 2-20ms and 50-1000byte pro packet, fixed
+        case 5: // interval less than 2-20ms and 50-1000byte pro packet, fixed
             dce.AddArgument ("-u");
 			dce.AddArgument ("-b");
 			dce.AddArgument ("400K");
