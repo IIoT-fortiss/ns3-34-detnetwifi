@@ -21,7 +21,7 @@ The framework corresponds to an ns-3 set of modules (ns3.34) is currently compos
 - the code we provide in this repo both for the ns-3 source code and for the ns-3-dce code needs to be installed.
 
 ## 1. Install ns-3.34 and ns-3-DCE
-The instructions here are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html
+The instructions to install ns-3 and ns-3-DCE are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html. As of August 2021, the dce-ns3-1.11 version is recommended for Ubuntu 16.04, and the dev version is expected to shortly migrate away from compatibility with Ubuntu 16.04 towards Ubuntu 20.04.
 
 git clone https://gitlab.com/nsnam/bake.git
 
@@ -41,12 +41,19 @@ export DCE_PATH=`pwd`/build/bin_dce:`pwd`/build/sbin
 
 Note: Original code might have error with SIOCGSTAMP while compiling DCE. Follow the suggestion in the terminal to solve this.
 
-## 2. Install the repo code for ns-3-dce and for ns-3.34
--- Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build.
+After these steps you have ns-3 ready to run. You can check different tutorials here. https://www.nsnam.org/wiki/Installation#Validating
+
+
+## 2. Replace ns-3-dce and ns-3.34 with the master branch
+- Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build. 
+
+cd source
+git clone https://git.fortiss.org/iiot/detnetwifi-ns3.git
 
 cd bake
-
 ./bake.py build -vvv
+
+
 
 ## 3. Install and Test iPerf with ns-3
 - We rely on iPerf to model different types of TSN traffic profiles. The TSN Traffic profiles are provided in deliverable D2.1 (https://sharepoint.fortiss.org/projects/detnetwifi/Shared%20Documents/Deliverables/D2.1/DetNetWiFi_DeliverableD2.1.pdf?d=w069686d7410c480bb1acf3840d1a57e0)
