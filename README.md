@@ -16,8 +16,12 @@ The framework is currently composed of the following blocks:
 
 ## How to Install
 
-1. If you want to use iPerf to model traffic, or any other use space command, then you need ns-3 DCE (Direct code execution). DCE requires Ubuntu 18.04 (does not run yet in Ubuntu 20 https://www.google.com/search?client=firefox-b-d&q=ns%2F3+DCE).
-2. Follow the instrution from https://www.nsnam.org/docs/dce/manual/html/getting-started.html
+- If you want to use iPerf to model traffic, or any other use space command, then you need ns-3 DCE (Direct code execution). DCE requires Ubuntu 18.04 (does not run yet in Ubuntu 20 https://www.google.com/search?client=firefox-b-d&q=ns%2F3+DCE).
+- The TSNWiFi.cc model is the basis for the development of any scenario with the DetNetWiFi ns-3 framework.
+- the code we provide in this repo both for the ns-3 source code and for the ns-3-dce code needs to be installed.
+
+### DCE HowTo
+The instructions here are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html
 
 git clone https://gitlab.com/nsnam/bake.git
 
@@ -37,15 +41,16 @@ export DCE_PATH=`pwd`/build/bin_dce:`pwd`/build/sbin
 
 Note: Original code might have error with SIOCGSTAMP while compiling DCE. Follow the suggestion in the terminal to solve this.
 
-## Source code from this Repo
-
-##### Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build.
+### Use the source code in this repo for ns-3-dce and for ns-3.34
+-- Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build.
 
 cd bake
 
 ./bake.py build -vvv
 
-##### Running the example for the initial model (TSNWifi)
+### Run the TSNWiFi Example
+- The TSNWiFi example, available in xx, provides the basic DetNetWiFi scenario, where a basic wired TSN region (with multiple TSN endpoints and 2 enabled TSN switches) interconnects to one TSN WLAN.
+
 
 cd source/ns-3.34/
 
@@ -53,15 +58,15 @@ cd source/ns-3.34/
 
 Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
 
-## Pushing your own code
+### Pushing your own code
 
 ./bake.py clean
 
 push only two folders in source/, that is, ns-3.34 and ns-3-dce
 
-## Run code in DCE
-
-Running example program in DCE
+### Run iPerf with ns-3
+- We rely on iPerf to model different types of TSN traffic profiles. The TSN Traffic profiles are provided in deliverable D2.1 (https://sharepoint.fortiss.org/projects/detnetwifi/Shared%20Documents/Deliverables/D2.1/DetNetWiFi_DeliverableD2.1.pdf?d=w069686d7410c480bb1acf3840d1a57e0)
+- run first the example for iPerf in ns-3-dce:
 
 cd source/ns-3-dce
 
@@ -71,9 +76,9 @@ OR
 
 ./waf --run iperf-example
 
-## Iperf source code
+### Install the iPerf version provided in the repo
 
-This is version 3.1, combination of two source code below. 
+- we rely on iPerf 3 (v3.1), with the following add-ons:
 
 I. https://github.com/RichardWithnell/iperf/tree/dce
 Added compatibility with DCE
