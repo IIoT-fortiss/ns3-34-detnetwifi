@@ -1,12 +1,23 @@
 # DetNetWiFi-ns3
 
-DetNetWiFi simulation framework with modified code to accomodate TAS model in  ns-3.34/src/tsn
+This repository provides the ns-3 framework being developed in the context of the DetNetWiFi fortiss and Huawei project.
 
-Note: DCE 1.11 does not support Ubuntu 20.04 (https://github.com/direct-code-execution/ns-3-dce/wiki/Roadmap).
+The framework is currently composed of the following blocks:
+* TSN wired region model. The topological modelling of this region is provided as defined in Deliverable D2.1, DetNetWiFi scenarios (https://sharepoint.fortiss.org/projects/detnetwifi/SitePages/Home.aspx?RootFolder=%2Fprojects%2Fdetnetwifi%2FShared%20Documents%2FDeliverables%2FD2%2E1&FolderCTID=0x0120001673D83D77F9B2468C07877B5874478C&View=%7BE1C2D377%2DE91B%2D4EC5%2D80DA%2DF96294C015A4%7D). 
+** The TSN region is composed of multiple TSN end-points interconnected to 2 TSN-enabled switches; a switch interconnects to a TSN WLAN region. 
+** TAS-based scheduling on the wired region, based on the code of xxxx
+** TWT scheduling approach proposed by fortiss in the context of the former project TSNWiFi
+* Timing Model. This block provides individual node clocks, to model synchronisation aspects. On the wired region, each node can therefore synchronise its own local clock to the IEEE 1588 Grandmaster clock residing on one of the switches. Each of the wireless nodes also contains a local clock. 
+* Fine Time Measurement synchronisation. The framework holds the FTM-PTP synchronisation proposal developed in the context of the project TSNWiFi.
+** The FTM code (synchronisation) has been adapted from the TU Berlin FTM code for localization, available here: https://github.com/tkn-tub/wifi-ftm-ns3
+* Traffic modelling in accordance with the traffic profile types described in Deliverable D2.1, by relying on iPerf.
 
-## Initial Installation
 
-Follow the instrution from https://www.nsnam.org/docs/dce/manual/html/getting-started.html
+
+## How to Install
+
+1. If you want to use iPerf to model traffic, or any other use space command, then you need ns-3 DCE (Direct code execution). DCE requires Ubuntu 18.04 (does not run yet in Ubuntu 20 https://www.google.com/search?client=firefox-b-d&q=ns%2F3+DCE).
+2. Follow the instrution from https://www.nsnam.org/docs/dce/manual/html/getting-started.html
 
 git clone https://gitlab.com/nsnam/bake.git
 
@@ -34,7 +45,7 @@ cd bake
 
 ./bake.py build -vvv
 
-##### Running TSNWifi
+##### Running the example for the initial model (TSNWifi)
 
 cd source/ns-3.34/
 
