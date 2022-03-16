@@ -2,7 +2,7 @@
 
 This repository provides the ns-3 framework being developed in the context of the DetNetWiFi fortiss and Huawei project.
 
-The framework is currently composed of the following blocks:
+The framework corresponds to an ns-3 set of modules (ns3.34) is currently composed of the following blocks:
 * TSN wired region model. The topological modelling of this region is provided as defined in Deliverable D2.1, DetNetWiFi scenarios (https://sharepoint.fortiss.org/projects/detnetwifi/SitePages/Home.aspx?RootFolder=%2Fprojects%2Fdetnetwifi%2FShared%20Documents%2FDeliverables%2FD2%2E1&FolderCTID=0x0120001673D83D77F9B2468C07877B5874478C&View=%7BE1C2D377%2DE91B%2D4EC5%2D80DA%2DF96294C015A4%7D). 
 ** The TSN region is composed of multiple TSN end-points interconnected to 2 TSN-enabled switches; a switch interconnects to a TSN WLAN region. 
 ** TAS-based scheduling on the wired region, based on the code of xxxx
@@ -20,7 +20,7 @@ The framework is currently composed of the following blocks:
 - The TSNWiFi.cc model is the basis for the development of any scenario with the DetNetWiFi ns-3 framework.
 - the code we provide in this repo both for the ns-3 source code and for the ns-3-dce code needs to be installed.
 
-## Install ns-3 and ns-3-DCE
+## 1. Install ns-3.34 and ns-3-DCE
 The instructions here are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html
 
 git clone https://gitlab.com/nsnam/bake.git
@@ -41,30 +41,14 @@ export DCE_PATH=`pwd`/build/bin_dce:`pwd`/build/sbin
 
 Note: Original code might have error with SIOCGSTAMP while compiling DCE. Follow the suggestion in the terminal to solve this.
 
-### Use the source code in this repo for ns-3-dce and for ns-3.34
+### 2. Install the repo code for ns-3-dce and for ns-3.34
 -- Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build.
 
 cd bake
 
 ./bake.py build -vvv
 
-### Run the TSNWiFi Example
-- The TSNWiFi example, available in xx, provides the basic DetNetWiFi scenario, where a basic wired TSN region (with multiple TSN endpoints and 2 enabled TSN switches) interconnects to one TSN WLAN.
-
-
-cd source/ns-3.34/
-
-./waf --run TSNWifi
-
-Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
-
-### Pushing your own code
-
-./bake.py clean
-
-push only two folders in source/, that is, ns-3.34 and ns-3-dce
-
-### Run iPerf with ns-3
+## 3. Install and Test iPerf with ns-3
 - We rely on iPerf to model different types of TSN traffic profiles. The TSN Traffic profiles are provided in deliverable D2.1 (https://sharepoint.fortiss.org/projects/detnetwifi/Shared%20Documents/Deliverables/D2.1/DetNetWiFi_DeliverableD2.1.pdf?d=w069686d7410c480bb1acf3840d1a57e0)
 - run first the example for iPerf in ns-3-dce:
 
@@ -75,6 +59,7 @@ cd source/ns-3-dce
 OR
 
 ./waf --run iperf-example
+
 
 ### Install the iPerf version provided in the repo
 
@@ -108,9 +93,18 @@ Note:
 
 make 
 
-### How to use iperf
+# How to Run
+## 1. Run the TSNWiFi Example
+- The TSNWiFi example, available in xx, provides the basic DetNetWiFi scenario, where a basic wired TSN region (with multiple TSN endpoints and 2 enabled TSN switches) interconnects to one TSN WLAN.
 
-#### iperf3
+
+cd source/ns-3.34/
+
+./waf --run TSNWifi
+
+Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
+
+### How to use iPerf
 
 place iperf3 executable in source/ns-3-dce/build/bin/
 
@@ -122,6 +116,9 @@ Note: Example of how to use iperf is in "iperf-example" folder, including the ip
 
 cat files-0/var/log/*/stdout
 
+# Contributing
+- rely on a separate branch, featurename-yourinitials
+
 ## Setting up your program in DCE
 
 Point to look out for:
@@ -131,4 +128,8 @@ Point to look out for:
 * include dce-module.h to your program
 * when the code was change in ns-3, DCE need to be builded again for the changes to take effect.
 
+## 3. Pushing your own code
 
+./bake.py clean
+
+push only two folders in source/, that is, ns-3.34 and ns-3-dce
