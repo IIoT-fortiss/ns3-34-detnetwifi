@@ -1,4 +1,4 @@
-# DetNetWiFi-ns3
+# DetNetWiFi-ns3 framework overview
 
 This repository provides the ns-3 framework being developed in the context of the DetNetWiFi fortiss and Huawei project.
 
@@ -14,13 +14,13 @@ The framework is currently composed of the following blocks:
 
 
 
-## How to Install
+# How to Install
 
 - If you want to use iPerf to model traffic, or any other use space command, then you need ns-3 DCE (Direct code execution). DCE requires Ubuntu 18.04 (does not run yet in Ubuntu 20 https://www.google.com/search?client=firefox-b-d&q=ns%2F3+DCE).
 - The TSNWiFi.cc model is the basis for the development of any scenario with the DetNetWiFi ns-3 framework.
 - the code we provide in this repo both for the ns-3 source code and for the ns-3-dce code needs to be installed.
 
-### DCE HowTo
+## Install ns-3 and ns-3-DCE
 The instructions here are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html
 
 git clone https://gitlab.com/nsnam/bake.git
