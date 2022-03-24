@@ -274,7 +274,7 @@ StMultiUserScheduler::TrySendingBasicTf (void)
       // serve the station if its queue size is not null
       if (queueSize > 0)
         {
-          NS_LOG_DEBUG ("Add STA: " << candidate.first->address << "to ulCandidates");
+          NS_LOG_DEBUG ("Add STA: " << candidate.first->address << " to ulCandidates");
           ulCandidates.emplace (queueSize, candidate);
         }
     }
