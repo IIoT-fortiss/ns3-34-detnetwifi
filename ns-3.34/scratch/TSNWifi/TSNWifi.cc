@@ -21,6 +21,8 @@
 #include "ns3/multi-model-spectrum-channel.h"
 #include "ns3/flow-monitor-module.h"
 #include "ns3/wifi-module.h"
+#include "ns3/perfect-clock-model-impl.h"
+#include "ns3/local-clock.h"
 
 #include "ns3/point-to-point-module.h"
 #include "ns3/netanim-module.h"
@@ -116,11 +118,14 @@ main (int argc, char *argv[])
                           EnumValue (WifiAcknowledgment::DL_MU_TF_MU_BAR));
 	if (verbose) {
 		
-		LogComponentEnable("TcpL4Protocol", LOG_LEVEL_ALL);
 		LogComponentEnable("UdpL4Protocol", LOG_LEVEL_ALL);
 		LogComponentEnable("UdpSocketImpl", LOG_LEVEL_ALL);
-		LogComponentEnable("TcpSocketBase", LOG_LEVEL_ALL);
-		LogComponentEnable("Socket", LOG_LEVEL_ALL);		
+		LogComponentEnable("UdpClient", LOG_LEVEL_ALL);
+		LogComponentEnable("UdpServer", LOG_LEVEL_ALL);
+		LogComponentEnable("LocalClock", LOG_LEVEL_ALL);
+		LogComponentEnable("ClockModel", LOG_LEVEL_ALL);
+		LogComponentEnable("PerfectClockModelImpl", LOG_LEVEL_ALL);
+		LogComponentEnable("LocalTimeSimulatorImpl", LOG_LEVEL_ALL);		
 	}
 	GlobalValue::Bind ("ChecksumEnabled", BooleanValue (true));
 	Time::SetResolution (Time::NS);
@@ -181,6 +186,29 @@ main (int argc, char *argv[])
 		switch1Link.Add(link.Get (1));
 	}
 	switch1Link.Add(switchFullLink.Get (1));
+
+	// ======================================================================
+	// Installing local clock
+	// ----------------------------------------------------------------------
+	GlobalValue::Bind ("SimulatorImplementationType", StringValue ("ns3::LocalTimeSimulatorImpl"));
+	NodeContainer AllNodeContainer = NodeContainer(wireStaNodeContainer, wifiStaNodeContainer, APNodeContainer, switchNodeContainer);
+	int numnodes = AllNodeContainer.GetN();
+	NS_LOG_UNCOND("\nTotal number of Nodes: " << numnodes);
+	Ptr<LocalClock> clock[numnodes] = {CreateObject<LocalClock> ()};
+	
+	Time init_offset = Seconds (0);
+	double freq = 1;
+
+	for(int i = 0; i < numnodes;i++)
+	{
+		Ptr<PerfectClockModelImpl> clockImpl = CreateObject <PerfectClockModelImpl> ();
+		clockImpl->SetAttribute ("Frequency", DoubleValue (freq));
+		clockImpl->SetAttribute ("Offset", TimeValue (init_offset));
+		clock[i] = CreateObject<LocalClock> ();
+		clock[i]->SetAttribute ("ClockModel", PointerValue (clockImpl));
+		Ptr<Node> n = AllNodeContainer.Get (i);
+		n->AggregateObject (clock[i]);
+	}
 
 	// ======================================================================
 	// Create Wifi helper
