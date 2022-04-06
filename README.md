@@ -44,13 +44,14 @@ Note: Original code might have error with SIOCGSTAMP while compiling DCE. Follow
 After these steps you have ns-3 ready to run. You can check different tutorials here. https://www.nsnam.org/wiki/Installation#Validating
 
 
-## 2. Replace ns-3-dce and ns-3.34 with the master branch
-- Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build. 
+## 2. Replace ns-3-dce and ns-3.34 with the master branch 
 
-cd source
 git clone https://git.fortiss.org/iiot/detnetwifi-ns3.git
 
+- Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build.
+
 cd bake
+
 ./bake.py build -vvv
 
 
