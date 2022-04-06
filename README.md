@@ -91,7 +91,7 @@ File changes:
 * iperf_locale.c
 
 Note: 
-* Seaŕch for "pacing" in II and add all the required code to I.
+* Search for "pacing" in II and add all the required code to I.
 * WIP: Parallel streams, function only with 1 stream now.
 
 ./configure CFLAGS="-g -U_FORTIFY_SOURCE -fPIC" LDFLAGS="-pie -rdynamic" --with-pic --disable-shared --disable-static --without-openssl
@@ -113,7 +113,7 @@ Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
 
 ### How to use iPerf
 
-place iperf3 executable in source/ns-3-dce/build/bin/
+place iperf3 executable from iperf3-dce/src/iperf3 in source/ns-3-dce/build/bin/
 
 change the code from <SetBinary ("iperf");> to <SetBinary ("iperf3");>
 
