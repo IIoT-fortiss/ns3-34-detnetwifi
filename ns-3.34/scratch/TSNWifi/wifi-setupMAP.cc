@@ -1,0 +1,147 @@
+#include "wifi-setupMAP.h"
+#include "ns3/internet-module.h"
+#include "ns3/ssid.h"
+#include "ns3/spectrum-wifi-helper.h"
+#include "ns3/internet-stack-helper.h"
+#include "ns3/multi-model-spectrum-channel.h"
+#include "ns3/wifi-module.h"
+
+namespace ns3
+{
+    NS_LOG_COMPONENT_DEFINE("WifiSetup");
+
+WifiSetup::WifiSetup(){}
+WifiSetup::~WifiSetup () {}
+
+void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta, std::string ssid_text)
+{
+    //NodeContainer APNodeContainer;
+	//APNodeContainer.Create(1);
+	std::string dlAckSeqType {"MU-BAR"};
+	if (dlAckSeqType == "ACK-SU-FORMAT")
+	{
+	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
+						EnumValue (WifiAcknowledgment::DL_MU_BAR_BA_SEQUENCE));
+	}
+   	else if (dlAckSeqType == "MU-BAR")
+	{
+	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
+						EnumValue (WifiAcknowledgment::DL_MU_TF_MU_BAR));
+	}
+   	else if (dlAckSeqType == "AGGR-MU-BAR")
+	{
+	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
+						EnumValue (WifiAcknowledgment::DL_MU_AGGREGATE_TF));
+	}
+	NetDeviceContainer apDevices, staDevices;
+	WifiHelper wifi;
+	if(m_frequency == 5)
+		wifi.SetStandard (WIFI_STANDARD_80211ax_5GHZ);
+	else if (m_frequency == 2.4)
+		wifi.SetStandard (WIFI_STANDARD_80211ax_2_4GHZ);
+
+	std::ostringstream oss;	
+	oss << "HeMcs" << m_mcs;
+	wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager","DataMode", StringValue (oss.str ()),
+								"ControlMode", StringValue (oss.str ()));
+	//std::string ssid_text = {"ns-3-ssid"};
+	WifiMacHelper mac;
+	Ssid ssid = Ssid (ssid_text); //To specify different SSIDs
+
+	Ptr<MultiModelSpectrumChannel> spectrumChannel = CreateObject<MultiModelSpectrumChannel> ();
+	SpectrumWifiPhyHelper phy;
+	phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
+	phy.SetChannel (spectrumChannel);
+
+	mac.SetType ("ns3::StaWifiMac", "MaxMissedBeacons", UintegerValue (10000),
+				"Ssid", SsidValue (ssid));
+
+	phy.Set ("ChannelWidth", UintegerValue (m_channelWidth));
+	
+
+	staDevices = wifi.Install (phy, mac, sta);
+
+	// Disable A-MPDU
+	//Ptr<NetDevice> dev = sta.Get (0)->GetDevice (0);
+	//Ptr<WifiNetDevice> wifi_dev = DynamicCast<WifiNetDevice> (dev);
+	//wifi_dev->GetMac ()->SetAttribute ("BE_MaxAmpduSize", UintegerValue (0));
+
+	m_netDeviceContainerSTA = staDevices;
+	//phy.EnablePcap ("Station", m_netDeviceContainerSTA.Get (0));
+
+	mac.SetMultiUserScheduler ("ns3::StMultiUserScheduler",
+							"EnableUlOfdma", BooleanValue (true),
+							"EnableBsrp", BooleanValue (true),
+							"UseCentral26TonesRus", BooleanValue (true));
+	
+	mac.SetType ("ns3::ApWifiMac",
+				"EnableBeaconJitter", BooleanValue (false),
+				"Ssid", SsidValue (ssid));
+
+	apDevices = wifi.Install (phy, mac, ap);
+
+	m_netDeviceContainerAP = apDevices;
+	//phy.EnablePcap ("AccessPoint", m_netDeviceContainerAP.Get (0));
+	//RngSeedManager::SetSeed (1);
+	//RngSeedManager::SetRun (1);
+	//int64_t streamNumber = 100;
+	//streamNumber += wifi.AssignStreams (apDevices, streamNumber);
+	//streamNumber += wifi.AssignStreams (staDevices, streamNumber);
+
+		// Set guard interval and MPDU buffer size
+	Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/HeConfiguration/GuardInterval", TimeValue (NanoSeconds (m_gi)));
+	Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/HeConfiguration/MpduBufferSize", UintegerValue (m_useExtendedBlockAck ? 256 : 64));
+
+	InternetStackHelper stack;
+	stack.Install(ap);	
+	stack.Install(sta);
+}
+
+NetDeviceContainer WifiSetup::GetNetDeviceContainerAP()
+{
+	return m_netDeviceContainerAP;
+}
+NetDeviceContainer WifiSetup::GetNetDeviceContainerSTA()
+{
+	return m_netDeviceContainerSTA;
+}
+
+NodeContainer WifiSetup::GetNodeContainer()
+{
+	return m_nodeContainer;
+}
+
+void WifiSetup::SetChannelWidth(int width)
+{
+	if(width > m_maxChannelWidth)
+	{
+		m_channelWidth = m_maxChannelWidth;
+	}
+	else
+	{
+		m_channelWidth = width;
+	}
+}
+void WifiSetup::SetMCS(int mcs)
+{
+	m_mcs = mcs;
+}
+
+void WifiSetup::SetGuardInterval(int gi)
+{
+	m_gi = gi;
+}
+
+void WifiSetup::SetExtendedBlockAck(bool use)
+{
+	m_useExtendedBlockAck = use;
+}
+
+void WifiSetup::SetFrequency(int freq)
+{
+	m_frequency = freq;
+
+	m_maxChannelWidth = m_frequency == 2.4 ? 40 : 160;
+}
+
+}
