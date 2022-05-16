@@ -5,6 +5,7 @@
 #include "ns3/internet-stack-helper.h"
 #include "ns3/multi-model-spectrum-channel.h"
 #include "ns3/wifi-module.h"
+#include "ns3/propagation-loss-model.h"
 
 namespace ns3
 {
@@ -51,6 +52,16 @@ void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta, std::st
 	Ptr<MultiModelSpectrumChannel> spectrumChannel = CreateObject<MultiModelSpectrumChannel> ();
 	SpectrumWifiPhyHelper phy;
 	phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
+	
+//Trying with propagation loss model to check if mobility works
+	
+ Ptr<FriisPropagationLossModel> lossModel
+          = CreateObject<FriisPropagationLossModel> ();
+	lossModel->SetFrequency (5.180e9);
+          spectrumChannel->AddPropagationLossModel (lossModel);
+ Ptr<ConstantSpeedPropagationDelayModel> delayModel
+            = CreateObject<ConstantSpeedPropagationDelayModel> ();
+          spectrumChannel->SetPropagationDelayModel (delayModel);
 	phy.SetChannel (spectrumChannel);
 
 	mac.SetType ("ns3::StaWifiMac", "MaxMissedBeacons", UintegerValue (10000),
