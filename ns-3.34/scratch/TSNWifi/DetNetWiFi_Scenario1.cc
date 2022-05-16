@@ -83,7 +83,7 @@ int
 main (int argc, char *argv[])
 {
 
-	int simulationTime = 10;
+	double simulationTime = 1.5;
 	bool verbose = true;
 	uint32_t nWifi = 3;// Adding 3 nodes
 	uint32_t nWire = 3;
@@ -116,7 +116,7 @@ main (int argc, char *argv[])
 	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
                           EnumValue (WifiAcknowledgment::DL_MU_TF_MU_BAR));
 	if (verbose) {
-		
+		/*
 		LogComponentEnable("UdpL4Protocol", LOG_LEVEL_ALL);
 		LogComponentEnable("UdpSocketImpl", LOG_LEVEL_ALL);
 		LogComponentEnable("UdpClient", LOG_LEVEL_ALL);
@@ -124,7 +124,10 @@ main (int argc, char *argv[])
 		LogComponentEnable("LocalClock", LOG_LEVEL_ALL);
 		LogComponentEnable("ClockModel", LOG_LEVEL_ALL);
 		LogComponentEnable("PerfectClockModelImpl", LOG_LEVEL_ALL);
-		LogComponentEnable("LocalTimeSimulatorImpl", LOG_LEVEL_ALL);		
+		LogComponentEnable("LocalTimeSimulatorImpl", LOG_LEVEL_ALL);	
+*/
+LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
+      LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);	
 	}
 	GlobalValue::Bind ("ChecksumEnabled", BooleanValue (true));
 	Time::SetResolution (Time::NS);
@@ -219,6 +222,37 @@ main (int argc, char *argv[])
 		n->AggregateObject (clock[i]);
 	}
 
+
+	// ======================================================================
+	// Adding mobility to APs and nodes
+	// ----------------------------------------------------------------------
+	MobilityHelper mobility;
+	int dw3,dw2,dw1;
+	
+	dw3 = 215; //distance of w3 from AP1 (reference point AP1);
+	dw2 = 60; //distance of w2 from AP1;	
+	dw1 = 170; //distance of w1 from AP1;	
+
+	Ptr<ListPositionAllocator> positionAllocAP1 = CreateObject<ListPositionAllocator> ();
+  	positionAllocAP1->Add (Vector (40, 0, 0)); //Position of AP1 (at 40,0,0)
+	positionAllocAP1->Add (Vector (dw3, 0.0, 0.0)); 
+	positionAllocAP1->Add (Vector (dw2, 0.0, 0.0));
+  	mobility.SetPositionAllocator (positionAllocAP1);
+	mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
+  	mobility.Install(AP1NodeContainer);
+	mobility.Install (wifi1StaNodeContainer);
+	
+	Ptr<ListPositionAllocator> positionAllocAP2 = CreateObject<ListPositionAllocator> ();
+  	positionAllocAP2->Add (Vector (80, 0, 0));//Position of AP2 20m from AP1
+	positionAllocAP2->Add (Vector (dw1, 0, 0));
+  	mobility.SetPositionAllocator (positionAllocAP2);
+	mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
+  	mobility.Install(AP2NodeContainer);
+	mobility.Install(wifi2StaNodeContainer);
+	//int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1));
+	//NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
+	
+
 	// ======================================================================
 	// Create Wifi helper
 	// ----------------------------------------------------------------------
@@ -300,48 +334,8 @@ main (int argc, char *argv[])
 
 
 
-	// ======================================================================
-	// Adding mobility to APs and nodes
-	// ----------------------------------------------------------------------
-	MobilityHelper mobility;
-	int dw3,dw2,dw1;
 	
-	dw3 = 15; //distance of w3 from AP1 (reference point AP1);
-	dw2 = 50; //distance of w2 from AP1;	
-	dw1 = 90; //distance of w1 from AP1;	
-
-	Ptr<ListPositionAllocator> positionAllocAP1 = CreateObject<ListPositionAllocator> ();
-  	positionAllocAP1->Add (Vector (40, 0, 0)); //Position of AP1 (at 40,0,0)
-  	mobility.SetPositionAllocator (positionAllocAP1);
-  	mobility.Install(AP1NodeContainer);
 	
-	Ptr<ListPositionAllocator> positionAllocAP2 = CreateObject<ListPositionAllocator> ();
-  	positionAllocAP2->Add (Vector (60, 0, 0));//Position of AP2 20m from AP1
-  	mobility.SetPositionAllocator (positionAllocAP2);
-  	mobility.Install(AP2NodeContainer);
-	//int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1));
-	//NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
-	
-
-  	Ptr<ListPositionAllocator> positionAllocstaw3 = CreateObject<ListPositionAllocator> ();
-  	positionAllocstaw3->Add (Vector (dw3, 0.0, 0.0)); //Position of W3, close to AP1
-  	mobility.SetPositionAllocator (positionAllocstaw3);
-  	mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-  	mobility.Install (wifi1StaNodeContainer.Get(1));
-	
-	Ptr<ListPositionAllocator> positionAllocstaw1 = CreateObject<ListPositionAllocator> ();
-  	positionAllocstaw1->Add (Vector (dw2, 0.0, 0.0)); //Position of W1, close to AP2
-  	mobility.SetPositionAllocator (positionAllocstaw1);
-  	mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-  	mobility.Install (wifi2StaNodeContainer);
-	
-	Ptr<ListPositionAllocator> positionAllocstaw2 = CreateObject<ListPositionAllocator> ();
-  	positionAllocstaw2->Add (Vector (dw1, 0.0, 0.0)); //Position of W2, betweeen the two APs
-  	mobility.SetPositionAllocator (positionAllocstaw2);
-  	mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-  	mobility.Install (wifi1StaNodeContainer.Get(0));
-	
-
 	
 
 	// Addresses  == 
@@ -367,13 +361,13 @@ main (int argc, char *argv[])
 	AP1WifiInterfaces = address.Assign (ap1Devices);//address of AP1
 	
 	Ipv4InterfaceContainer sta1Interfaces,sta2Interfaces;
-	sta1Interfaces = address.Assign (sta1Devices);//Assigning address to station 3
-	///staInterfaces.Add(address.Assign (staDevices.Get(1))); //Assigning address to station 2
+	sta1Interfaces = address.Assign (sta1Devices);//Assigning address to stations of AP1
+	
 	
 	address.SetBase ("12.0.0.0", "255.255.255.0");
 	//we get error when we assign different IP bases to AP1 and AP2
 	AP2WifiInterfaces=address.Assign (ap2Devices);//address of AP2
-	sta2Interfaces=address.Assign (sta2Devices); //Assigning address to station 1
+	sta2Interfaces=address.Assign (sta2Devices); //Assigning address to stations of AP2
 	
 	
 	
@@ -419,16 +413,16 @@ main (int argc, char *argv[])
 	// UDP Setup
 	// ----------------------------------------------------------------------
 	ApplicationContainer serverApp1;
-	UdpServerHelper server1 (9);///checking with 7
+	UdpEchoServerHelper server1 (9);///checking with 7
 	serverApp1 = server1.Install (wireStaNodeContainer.Get (0));
 	serverApp1.Start (Seconds (0.0));
 	serverApp1.Stop (Seconds (simulationTime + 1));
 	NS_LOG_UNCOND("\nUDP server ");
 
-	UdpClientHelper client1 (wireInterfaces.GetAddress (0), 9);//check with 7
+	UdpEchoClientHelper client1 (wireInterfaces.GetAddress (0), 9);//check with 7
 	client1.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
 	client1.SetAttribute ("Interval", TimeValue (Time ("0.003"))); //packets/s
-	client1.SetAttribute ("PacketSize", UintegerValue (200));
+	client1.SetAttribute ("PacketSize", UintegerValue (2));
 	ApplicationContainer clientApp1 = client1.Install (wifi2StaNodeContainer.Get(0));
 	clientApp1.Start (Seconds (1.2));
 	clientApp1.Stop (Seconds (simulationTime + 1));
@@ -590,6 +584,8 @@ main (int argc, char *argv[])
 	NS_LOG_UNCOND("End to End Delay =" << Delay);
 	NS_LOG_UNCOND("End to End Jitter delay =" << Jitter);
 	NS_LOG_UNCOND("Total Flow id " << j);
+int checkdist = mobility.GetDistanceSquaredBetween(AP2NodeContainer.Get(0),wifi2StaNodeContainer.Get(0));
+	NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
 
 	/**
 	 * Saving output as .xml file
