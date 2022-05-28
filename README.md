@@ -58,16 +58,20 @@ cd_
 git clone https://gitlab.com/nsnam/bake
 
 export BAKE_HOME=`pwd`
+
 export PATH=$PATH:$BAKE_HOME:$BAKE_HOME/build/bin
+
 export PYTHONPATH=$PYTHONPATH:$BAKE_HOME:$BAKE_HOME/build/lib
 
 In bake:
 ./bake.py configure -e ns-3.34
+
 ./bake.py check
 
 This will download the selected modules, all their dependencies and build ns-3 with all these independent modules. You can also perform this installation step by step, i.e. by calling download and build in different steps. 
 
 ./bake.py download
+
 ./bake.py deploy
 
 After these steps you have ns-3 ready to run. You can check different tutorials here. https://www.nsnam.org/wiki/Installation#Validating
