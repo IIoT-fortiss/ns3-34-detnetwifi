@@ -63,7 +63,8 @@ export PATH=$PATH:$BAKE_HOME:$BAKE_HOME/build/bin
 
 export PYTHONPATH=$PYTHONPATH:$BAKE_HOME:$BAKE_HOME/build/lib
 
-In bake:
+**In bake:**
+
 ./bake.py configure -e ns-3.34
 
 ./bake.py check
