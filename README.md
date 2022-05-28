@@ -23,7 +23,7 @@ The framework corresponds to an ns-3 set of modules (ns3.34) is currently compos
 ## 1. Install ns-3.34 and ns-3-DCE
 The instructions to install ns-3 and ns-3-DCE are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html. We rely on bake, a new tool in ns. See https://www.nsnam.org/wiki/Installation#Installation_with_Bake
 
-**NOTE: DCE is only required if you want to use iPerf, and that requires that you use Ubuntu 18.04. Our code DOES NOT require DCE! You can use any traffic generator you want, including ns-3 traffic models.**
+**NOTE: DCE is only required if you want to use iPerf, and that requires that you use Ubuntu 18.04. Our code DOES NOT require DCE! You can use any traffic generator you want, including ns-3 traffic models. The current DCE version is 1.11 and can only be used in Ubuntu versions up to 18.04; DCE version 1.12 is expected to run in Ubuntu 20.04 in 2022. Info: https://github.com/direct-code-execution/ns-3-dce/wiki/Roadmap**
 
 For Ubuntu 20.04, please check the steps here: https://karimmd.github.io/post/tutorial/ns3_installation/ to ensure an adequate use of dependencies:
 
@@ -77,6 +77,13 @@ This will download the selected modules, all their dependencies and build ns-3 w
 
 After these steps you have ns-3 ready to run. You can check different tutorials here. https://www.nsnam.org/wiki/Installation#Validating
 
+IF you want to use iPer, then install dce:
+
+./bake.py configure -e dce-ns3-1.11
+
+./bake.py download
+
+./bake.py deploy
 
 ## 2. Replace ns-3-dce and ns-3.34 with the master branch 
 
