@@ -23,7 +23,7 @@ The framework corresponds to an ns-3 set of modules (ns3.34) is currently compos
 ## 1. Install ns-3.34 and ns-3-DCE
 The instructions to install ns-3 and ns-3-DCE are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html. As of August 2021, the dce-ns3-1.11 version is recommended for Ubuntu 16.04, and the dev version is expected to shortly migrate away from compatibility with Ubuntu 16.04 towards Ubuntu 20.04.
 
-NOTE: DCE is only required if you want to use iPerf, and that requires that you use Ubuntu 18.04. Our code DOES NOT require DCE! You can use any traffic generator you want, including ns-3 traffic models.
+**NOTE: DCE is only required if you want to use iPerf, and that requires that you use Ubuntu 18.04. Our code DOES NOT require DCE! You can use any traffic generator you want, including ns-3 traffic models.**
 
 git clone https://gitlab.com/nsnam/bake.git
 
