@@ -77,13 +77,27 @@ This will download the selected modules, all their dependencies and build ns-3 w
 
 After these steps you have ns-3 ready to run. You can check different tutorials here. https://www.nsnam.org/wiki/Installation#Validating
 
-IF you want to use iPer, then install dce:
+**IF you want to use iPerf, then install dce.**
+
+**For versions of Ubuntu up to 18.04:**
 
 ./bake.py configure -e dce-ns3-1.11
 
 ./bake.py download
 
 ./bake.py deploy
+
+**For Ubuntu 20.04, install dce-dev (https://www.nsnam.org/wiki/GSoC2018_DCE_Upgrade#Install_Direct_Code_Execution)**
+
+https://ns-3-dce-gsoc-2018.github.io/
+
+Dependencies:
+
+apt get install bison
+
+apt get install flex
+
+
 
 ## 2. Replace ns-3-dce and ns-3.34 with the master branch 
 
