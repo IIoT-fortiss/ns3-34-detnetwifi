@@ -25,6 +25,8 @@ The instructions to install ns-3 and ns-3-DCE are derived from: https://www.nsna
 
 **NOTE: DCE is only required if you want to use iPerf, and that requires that you use Ubuntu 18.04. Our code DOES NOT require DCE! You can use any traffic generator you want, including ns-3 traffic models.**
 
+For Ubuntu 20.04, please check the steps here: https://karimmd.github.io/post/tutorial/ns3_installation/
+
 git clone https://gitlab.com/nsnam/bake.git
 
 cd bake
