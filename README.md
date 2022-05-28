@@ -90,8 +90,9 @@ cd bake
 
 
 
-## 3. Install and Test iPerf with ns-3
-- We rely on iPerf to model different types of TSN traffic profiles. The TSN Traffic profiles are provided in deliverable D2.1 (https://sharepoint.fortiss.org/projects/detnetwifi/Shared%20Documents/Deliverables/D2.1/DetNetWiFi_DeliverableD2.1.pdf?d=w069686d7410c480bb1acf3840d1a57e0)
+## 3. Install and Test iPerf with ns-3 (Optional, requires Ubuntu 18.04 and ns-3 DCE)
+- iPerf can be used to model traffic accordingly to the TSN Traffic profiles are provided in deliverable D2.1 (https://sharepoint.fortiss.org/projects/detnetwifi/Shared%20Documents/Deliverables/D2.1/DetNetWiFi_DeliverableD2.1.pdf?d=w069686d7410c480bb1acf3840d1a57e0)
+
 - run first the example for iPerf in ns-3-dce:
 
 cd source/ns-3-dce
