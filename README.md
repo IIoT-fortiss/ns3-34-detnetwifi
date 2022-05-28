@@ -4,13 +4,13 @@ This repository provides the ns-3 framework being developed in the context of th
 
 The framework corresponds to an ns-3 set of modules (ns3.34) is currently composed of the following blocks:
 * TSN wired region model. The topological modelling of this region is provided as defined in Deliverable D2.1, DetNetWiFi scenarios (https://sharepoint.fortiss.org/projects/detnetwifi/SitePages/Home.aspx?RootFolder=%2Fprojects%2Fdetnetwifi%2FShared%20Documents%2FDeliverables%2FD2%2E1&FolderCTID=0x0120001673D83D77F9B2468C07877B5874478C&View=%7BE1C2D377%2DE91B%2D4EC5%2D80DA%2DF96294C015A4%7D). 
-** The TSN region is composed of multiple TSN end-points interconnected to 2 TSN-enabled switches; a switch interconnects to a TSN WLAN region. 
-** TAS-based scheduling on the wired region, based on the code of xxxx
-** TWT scheduling approach proposed by fortiss in the context of the former project TSNWiFi
-* Timing Model. This block provides individual node clocks, to model synchronisation aspects. On the wired region, each node can therefore synchronise its own local clock to the IEEE 1588 Grandmaster clock residing on one of the switches. Each of the wireless nodes also contains a local clock. 
-* Fine Time Measurement synchronisation. The framework holds the FTM-PTP synchronisation proposal developed in the context of the project TSNWiFi.
-** The FTM code (synchronisation) has been adapted from the TU Berlin FTM code for localization, available here: https://github.com/tkn-tub/wifi-ftm-ns3
-* Traffic modelling in accordance with the traffic profile types described in Deliverable D2.1, by relying on iPerf.
+* The topological modelling of this region is provided as defined in Deliverable D2.1 and presented in section 2. Currently, we provide the first scenario DetNetWiFi SC1 (main/ns3-34/scratch/TSNWiFi/DetNetWiFiScenario1.cc), comprising 2 APs and 3 STAs interconnected to 1 wired TSN region.
+* The TSN region is composed of multiple TSN end-points interconnected to 2 TSN-enabled switches; a switch interconnects to a TSN WLAN region. 
+* The TSN wired region integrates a Time-aware Shaper based on the code of Krummacker et al. (https://www.researchgate.net/publication/348431814_TSN_Simulation_Time-Aware_Shaper_implemented_in_ns-3) which has been adapted to meet the requirements of our scenarios.
+* TWT-based time-aware scheduling based on the TSNWiFi project proposal (https://www.researchgate.net/publication/357658083_A_Proposal_for_Time-Aware_Scheduling_in_Wireless_Industrial_IoT_Environments_Video_httpswwwyoutubecomwatchvJ2Hy3X61ts8listPLXX_mIW-3A8tfbDpcMOQWqWyZ7qqG-Ehb).
+* Integration of a Timing Model. This block provides individual node clocks, to model synchronisation aspects. On the wired region, each node can therefore synchronise its own local clock to the IEEE 1588 Grandmaster clock residing on one of the switches. Each of the wireless nodes also contains a local clock.
+* Fine Time Measurement synchronisation. The framework holds the FTM-PTP synchronisation proposal developed in the context of the project TSNWiFi. The FTM code (synchronisation) has been adapted from the TU Berlin FTM code for localization, available here: https://github.com/tkn-tub/wifi-ftm-ns3.
+* Traffic modelling capabilities in accordance with the traffic profile types described in Deliverable D2.1. Currently, we provide support for traffic modelling in ns-3 and the capability to use iPerf (which requires considering Ubuntu 18.04).
 
 
 
