@@ -27,77 +27,63 @@ The instructions to install ns-3 and ns-3-DCE are derived from: https://www.nsna
 
 For Ubuntu 20.04, please check the steps here: https://karimmd.github.io/post/tutorial/ns3_installation/ to ensure an adequate use of dependencies:
 
-* Update the Ubuntu Repo and Existing Applications
+* **Update the Ubuntu Repo and Existing Applications**
 
-sudo apt update
+_sudo apt update
+sudo apt -y upgrade_
 
-sudo apt -y upgrade
 
-* Install Core Dependencies for Build and Compilation
+* **Install Core Dependencies for Build and Compilation**
 
-sudo apt install build-essential libsqlite3-dev libboost-all-dev libssl-dev git python3-setuptools castxml
+_sudo apt install build-essential libsqlite3-dev libboost-all-dev libssl-dev git python3-setuptools castxml_
 
-* Install Dependencies for NS-3 Python bindings
+* **Install Dependencies for NS-3 Python bindings**
 
-sudo apt install gir1.2-goocanvas-2.0 gir1.2-gtk-3.0 libgirepository1.0-dev python3-dev python3-gi python3-gi-cairo python3-pip python3-pygraphviz python3-pygccxml
+_sudo apt install gir1.2-goocanvas-2.0 gir1.2-gtk-3.0 libgirepository1.0-dev python3-dev python3-gi python3-gi-cairo python3-pip python3-pygraphviz python3-pygccxml_
 
-* Install Dependencies for NS-3
+* **Install Dependencies for NS-3**
 
-sudo apt install g++ pkg-config sqlite3 qt5-default mercurial ipython3 openmpi-bin openmpi-common openmpi-doc libopenmpi-dev autoconf cvs bzr unrar gdb valgrind uncrustify doxygen graphviz imagemagick python3-sphinx dia tcpdump libxml2 libxml2-dev cmake libc6-dev libc6-dev-i386 libclang-6.0-dev llvm-6.0-dev automake
+_sudo apt install g++ pkg-config sqlite3 qt5-default mercurial ipython3 openmpi-bin openmpi-common openmpi-doc libopenmpi-dev autoconf cvs bzr unrar gdb valgrind uncrustify doxygen graphviz imagemagick python3-sphinx dia tcpdump libxml2 libxml2-dev cmake libc6-dev libc6-dev-i386 libclang-6.0-dev llvm-6.0-dev automake_
 
-* Install Additional Python Packages
-sudo su 
+* **Install Additional Python Packages**
+_sudo su 
 cd
 pip3 install kiwi
 exit
-cd
-
-* Download and Install NS-3 and NetAnim
-# download from ns-3 server
-wget -c https://www.nsnam.org/releases/ns-allinone-3.33.tar.bz2
-# extract tar.bz2
-tar -xvjf ns-allinone-3.33.tar.bz2
-# go back to home folder
-cd
-
-# navigate to ns-3 directory (not the NS-3 all in one)
-cd ns-allinone-3.33/ns-3.33/
-# Configure the installation
-./waf configure --enable-examples 
-# Build ns-3 installation
-./waf
-# to check whether installation was a success
-./waf --run hello-simulator
-
-# navigate to netanim dir.
-cd ns-allinone-3.33/netanim-3.108/
-# configure the build
-make clean
-# compile the build
-qmake NetAnim.pro
-# build netanim installation
-make
-# to execute NetAnim 
-./NetAnim
+cd_
 
 
-git clone https://gitlab.com/nsnam/bake.git
+* **Download and Install NS-3 and NetAnim**
 
-cd bake
+_wget -c https://www.nsnam.org/releases/ns-allinone-3.34.tar.bz2_
 
-export PATH=$PATH:`pwd`/build/bin:`pwd`/build/bin_dce
+_tar -xvjf ns-allinone-3.34.tar.bz2_
 
-export PYTHONPATH=`pwd`/build/lib${PYTHONPATH:+:$PYTHONPATH}
+_cd_
 
-export LD_LIBRARY_PATH=`pwd`/build/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+_cd ns-allinone-3.34/ns-3.34/_
 
-export DCE_PATH=`pwd`/build/bin_dce:`pwd`/build/sbin
+_./waf configure --enable-examples _
 
-./bake.py configure -e dce-ns3-1.11
+_./waf_
 
-./bake.py download
+._/waf --run hello-simulator_
 
-Note: Original code might have error with SIOCGSTAMP while compiling DCE. Follow the suggestion in the terminal to solve this.
+**If successful, you now have ns3.34 installed.**
+**Now, let us go to netanim**
+
+_cd ns-allinone-3.34/netanim-3.108/_
+
+_make clean_
+
+_qmake NetAnim.pro_
+
+_make_
+
+_./NetAnim_
+
+
+
 
 After these steps you have ns-3 ready to run. You can check different tutorials here. https://www.nsnam.org/wiki/Installation#Validating
 
