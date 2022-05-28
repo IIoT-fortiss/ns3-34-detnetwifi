@@ -21,7 +21,7 @@ The framework corresponds to an ns-3 set of modules (ns3.34) is currently compos
 - the code we provide in this repo both for the ns-3 source code and for the ns-3-dce code needs to be installed.
 
 ## 1. Install ns-3.34 and ns-3-DCE
-The instructions to install ns-3 and ns-3-DCE are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html. As of August 2021, the dce-ns3-1.11 version is recommended for Ubuntu 16.04, and the dev version is expected to shortly migrate away from compatibility with Ubuntu 16.04 towards Ubuntu 20.04.
+The instructions to install ns-3 and ns-3-DCE are derived from: https://www.nsnam.org/docs/dce/manual/html/getting-started.html. We rely on bake, a new tool in ns. See https://www.nsnam.org/wiki/Installation#Installation_with_Bake
 
 **NOTE: DCE is only required if you want to use iPerf, and that requires that you use Ubuntu 18.04. Our code DOES NOT require DCE! You can use any traffic generator you want, including ns-3 traffic models.**
 
@@ -55,35 +55,20 @@ cd_
 
 * **Download and Install NS-3 and NetAnim**
 
-_wget -c https://www.nsnam.org/releases/ns-allinone-3.34.tar.bz2_
+git clone https://gitlab.com/nsnam/bake
 
-_tar -xvjf ns-allinone-3.34.tar.bz2_
+export BAKE_HOME=`pwd`
+export PATH=$PATH:$BAKE_HOME:$BAKE_HOME/build/bin
+export PYTHONPATH=$PYTHONPATH:$BAKE_HOME:$BAKE_HOME/build/lib
 
-_cd_
+In bake:
+./bake.py configure -e ns-3.34
+./bake.py check
 
-_cd ns-allinone-3.34/ns-3.34/_
+This will download the selected modules, all their dependencies and build ns-3 with all these independent modules. You can also perform this installation step by step, i.e. by calling download and build in different steps. 
 
-_./waf configure --enable-examples _
-
-_./waf_
-
-._/waf --run hello-simulator_
-
-**If successful, you now have ns3.34 installed.**
-**Now, let us go to netanim**
-
-_cd ns-allinone-3.34/netanim-3.108/_
-
-_make clean_
-
-_qmake NetAnim.pro_
-
-_make_
-
-_./NetAnim_
-
-
-
+./bake.py download
+./bake.py deploy
 
 After these steps you have ns-3 ready to run. You can check different tutorials here. https://www.nsnam.org/wiki/Installation#Validating
 
