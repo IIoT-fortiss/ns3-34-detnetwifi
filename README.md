@@ -99,19 +99,22 @@ apt get install flex
 
 
 
-## 2. Replace ns-3-dce and ns-3.34 with the master branch 
+## 2. Replace ns-3.34 with the master branch and (for Ubuntu 18.04 and optional) ns3-dce-1.11
 
 git clone https://git.fortiss.org/iiot/detnetwifi-ns3.git
 
-- Replace both the folders, ns-3-dce and ns-3.34, in bake/source/ with code from this repository and build.
+- Copy the files in detnetwifi-ns3/ns-3.34 to <path>/bake/source/ns-3.34 and build:
 
-cd bake
+In the Detnetwifi-ns3/ns-3.34:
 
+cp * <path>/bake/source/ns-3.34/ -R
+
+cd <path>/bake
 ./bake.py build -vvv
 
 
 
-## 3. Install and Test iPerf with ns-3 (Optional, requires Ubuntu 18.04 and ns-3 DCE)
+## 3. OPTIONAL: Install and Test iPerf with ns-3 (Requires Ubuntu 18.04 and ns-3 DCE)
 - iPerf can be used to model traffic accordingly to the TSN Traffic profiles are provided in deliverable D2.1 (https://sharepoint.fortiss.org/projects/detnetwifi/Shared%20Documents/Deliverables/D2.1/DetNetWiFi_DeliverableD2.1.pdf?d=w069686d7410c480bb1acf3840d1a57e0)
 
 - run first the example for iPerf in ns-3-dce:
@@ -125,7 +128,7 @@ OR
 ./waf --run iperf-example
 
 
-## Install the iPerf version provided in the repo
+## OPTIONAL Install the iPerf version provided in the repo
 
 - we rely on iPerf 3 (v3.1), with the following add-ons:
 
@@ -156,9 +159,9 @@ Note:
 make 
 
 # How to Run
-We provide an example, the TSNWiFi example, which is based on the modelling of the DetNetWiFi demonstrator. Currently the model considers 1 TSN wired region and 1 TSN WLAN only.
+We provide an example, the DetNetWiFiScenario1 example, which is based on the modelling of the DetNetWiFi demonstrator. Currently the model considers 1 TSN wired region and 2 OBSSs.
 
-## 1. Run the TSNWiFi Example
+## 1. Run the DetNetWiFi Example
 - The TSNWiFi example, available in xx, provides the basic DetNetWiFi scenario, where a basic wired TSN region (with multiple TSN endpoints and 2 enabled TSN switches) interconnects to one TSN WLAN.
 
 
