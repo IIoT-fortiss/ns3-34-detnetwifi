@@ -162,14 +162,13 @@ make
 We provide an example, the DetNetWiFiScenario1 example, which is based on the modelling of the DetNetWiFi demonstrator. Currently the model considers 1 TSN wired region and 2 OBSSs.
 
 ## 1. Run the DetNetWiFi Example
-- The TSNWiFi example, available in xx, provides the basic DetNetWiFi scenario, where a basic wired TSN region (with multiple TSN endpoints and 2 enabled TSN switches) interconnects to one TSN WLAN.
-
+- The TSNWiFi example, available in scratch/TSNWiFi, provides a basic DetNetWiFi scenario interconnecting 1 wired TSN region with 1 WTSN region.
 
 cd source/ns-3.34/
 
-./waf --run TSNWifi
+./waf --run scratch/TSNWiFi/TSNWifi
 
-Note: ns-3.34 folder can also be a stand-alone ns3, if you don't need DCE.
+
 
 ### How to use iPerf
 
