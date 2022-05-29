@@ -185,18 +185,23 @@ cat files-0/var/log/*/stdout
 # Contributing
 - rely on a separate branch, featurename-yourinitials
 
-## Setting up your program in DCE
+## Setting up your program in TSNWiFi
 
 Point to look out for:
 
-* put your program in ns-3-dce/myscript folder.
-* wscript is needed for your program, check out the example from other available program.
-* include dce-module.h to your program
-* when the code was change in ns-3, DCE need to be builded again for the changes to take effect.
+* create a folder under ns-3.34/scratch/TSNWiFi/
+* ensure adequate commenting and authoring in accordance with the fortiss IIOT rules (check the internal wiki)
 
 ## 3. Pushing your own code
 
 ./bake.py clean
 
-push only two folders in source/, that is, ns-3.34 and ns-3-dce
+push only the folders in source/, that is, ns-3.34
 
+# Credits
+* Overall code check-up: Rute C. Sofia, Mitula Donga (starting from: July 2022)
+* Time synchronisation aspects, FTM, time model: Sugandh Huthanally Mohan
+* Initial Scheduling, TAS integration, TWT aspects: Chitiphat Chongaroonngamsaeng
+* Frame preemption validation: Chitiphat Chongaroonngamsaeng
+* Multi-AP coordination: Ahmed Ansari, Manel Khelifi
+* Multi-AP adaptive scheduling aspects: Kamal Arumugam, Victor Banos
