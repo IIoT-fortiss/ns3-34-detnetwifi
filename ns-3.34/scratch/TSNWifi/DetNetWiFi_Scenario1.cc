@@ -31,7 +31,7 @@
 #include "sleep-cycle-application.h"
 #include "switch-trace-application.h"
 #include "send-action-frame-application.h"
-#include "wifi-setupMAP.h" //Header file has been modified
+#include "wifi-setup.h" //Header file has been modified
 #include "Sta-priority.h"
 
 #include "ns3/on-off-helper.h"
@@ -83,7 +83,9 @@ int
 main (int argc, char *argv[])
 {
 
-	double simulationTime = 1.5;
+
+	double simulationTime = 10;
+
 	bool verbose = true;
 	uint32_t nWifi = 3;// Adding 3 nodes
 	uint32_t nWire = 3;
@@ -229,9 +231,11 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	MobilityHelper mobility;
 	int dw3,dw2,dw1;
 	
-	dw3 = 215; //distance of w3 from AP1 (reference point AP1);
+
+	dw3 = 20; //distance of w3 from AP1 (reference point AP1);
 	dw2 = 60; //distance of w2 from AP1;	
-	dw1 = 170; //distance of w1 from AP1;	
+	dw1 = 100; //distance of w1 from AP1;	
+
 
 	Ptr<ListPositionAllocator> positionAllocAP1 = CreateObject<ListPositionAllocator> ();
   	positionAllocAP1->Add (Vector (40, 0, 0)); //Position of AP1 (at 40,0,0)
@@ -249,7 +253,9 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
   	mobility.Install(AP2NodeContainer);
 	mobility.Install(wifi2StaNodeContainer);
-	//int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1));
+
+	//int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1)); verifying distance
+
 	//NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
 	
 
@@ -412,6 +418,8 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	// ======================================================================
 	// UDP Setup
 	// ----------------------------------------------------------------------
+	
+
 	ApplicationContainer serverApp1;
 	UdpEchoServerHelper server1 (9);///checking with 7
 	serverApp1 = server1.Install (wireStaNodeContainer.Get (0));
@@ -435,13 +443,13 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	trace1->SetStartTime (Seconds (0.2));
     	//trace1->SetStopTime (Seconds (simulationTime));
 	//switchNodeContainer.Get(1)->AddApplication(trace1);
- NS_LOG_UNCOND("\ntrace1 ");
+ 
 	Ptr<SwitchTraceApplication> trace2 = CreateObject<SwitchTraceApplication>();
 	trace2->SetNetDevice(switch0DeviceContainer.Get(0));
 	trace2->SetStartTime (Seconds (0.2));
     	//trace2->SetStopTime (Seconds (simulationTime));
 	//switchNodeContainer.Get(0)->AddApplication(trace2);
- NS_LOG_UNCOND("\ntrace2 ");
+
 	// ======================================================================
 	// Sleep Resume cycle application
 	// ----------------------------------------------------------------------
@@ -519,6 +527,7 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	// Additional information such as delay, jitter and packet loss etc.
 	// ----------------------------------------------------------------------
 
+
 	uint32_t SentPackets = 0;
 	uint32_t ReceivedPackets = 0;
 	uint32_t LostPackets = 0;
@@ -547,6 +556,8 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 		NS_LOG_UNCOND("Sum. Delay =" << iter->second.delaySum);
 		NS_LOG_UNCOND("Avg. Jitter =" << NanoSeconds(((iter->second.jitterSum).GetInteger())/iter->second.rxPackets));
 		NS_LOG_UNCOND("Sum. Jitter =" <<iter->second.jitterSum); //
+
+
 		/**
 		 * @brief check how the jitter is computed
 		 * 	Time jitter = stats.lastDelay - delay;
@@ -557,6 +568,8 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 				}
 		 * 
 		 */
+
+
 		NS_LOG_UNCOND("Throughput =" <<iter->second.rxBytes * 8.0/(iter->second.timeLastRxPacket.GetSeconds()-iter->second.timeFirstTxPacket.GetSeconds())/1024<<"Kbps");
 
 		SentPackets = SentPackets +(iter->second.txPackets);
@@ -630,35 +643,4 @@ int32_t ipv4PacketFilterPrio5(Ptr<QueueDiscItem> item){
 int32_t ipv4PacketFilterPrio0(Ptr<QueueDiscItem> item){
   return 0;
 }
-/*
-[11:18 AM] Rute Sofia
-    AP2 WAN 12.0.0.0/24
-​[11:19 AM] Rute Sofia
-    AP1 WLAN 11.0.0.0/24
-​[11:19 AM] Rute Sofia
-    11.0.2.0
-​[11:19 AM] Rute Sofia
-    11.0.1.0
-​[11:19 AM] Rute Sofia
-    255.255.255.0
-​[11:19 AM] Rute Sofia
-    /24bits
-​[11:20 AM] Rute Sofia
-    11.0.2.0 255.255.255.0
-​[11:20 AM] Rute Sofia
-    11.0.1.0 255.255.255.0
-​[11:22 AM] Rute Sofia
-    255 255 255 0
 
-[11:28 AM] Rute Sofia
-    https://git.fortiss.org/iiot/detnetwifi-ns3/-/tree/DA_multiAp/ns-3-dce/myscripts/TSNWifi
-​[11:29 AM] Rute Sofia
-    o,1
-​[11:29 AM] Rute Sofia
-    0,1
-[11:30 AM] Rute Sofia
-    https://sharepoint.fortiss.org/projects/detnetwifi/_layouts/15/WopiFrame.aspx?sourcedoc=%7BA7A8DCAB-4AD0-4BB3-89C8-81EBFEF615EB%7D&file=WP3_Multi-APCoordination_07042022.pptx&action=default&CT=1650879034161&OR=DocLibClassicUI
-​[11:32 AM] Rute Sofia
-    https://www.nsnam.org/doxygen/classns3_1_1_empirical_random_variable.html
-
-*/

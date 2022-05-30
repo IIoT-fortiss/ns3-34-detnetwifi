@@ -23,7 +23,7 @@ namespace ns3
        * @param sta all the nodes that will be the station
        */
 
-      void ConfigureDevices (NodeContainer& ap, NodeContainer& sta);
+      void ConfigureDevices (NodeContainer& ap, NodeContainer& sta,std::string ssid_text);
       NetDeviceContainer GetNetDeviceContainerAP();
       NetDeviceContainer GetNetDeviceContainerSTA();
       NodeContainer GetNodeContainer();

@@ -13,7 +13,7 @@ namespace ns3
 WifiSetup::WifiSetup(){}
 WifiSetup::~WifiSetup () {}
 
-void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta)
+void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta, std::string ssid_text)
 {
     //NodeContainer APNodeContainer;
 	//APNodeContainer.Create(1);
@@ -46,11 +46,23 @@ void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta)
 								"ControlMode", StringValue (oss.str ()));
 
 	WifiMacHelper mac;
-	Ssid ssid = Ssid ("ns-3-ssid");
-
+	//Ssid ssid = Ssid ("ns-3-ssid");
+	Ssid ssid = Ssid (ssid_text); //To specify different SSIDs
 	Ptr<MultiModelSpectrumChannel> spectrumChannel = CreateObject<MultiModelSpectrumChannel> ();
 	SpectrumWifiPhyHelper phy;
 	phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
+
+//Trying with propagation loss model to check if mobility works
+
+Ptr<FriisPropagationLossModel> lossModel
+          = CreateObject<FriisPropagationLossModel> ();
+	lossModel->SetFrequency (5.180e9);
+          spectrumChannel->AddPropagationLossModel (lossModel);
+ Ptr<ConstantSpeedPropagationDelayModel> delayModel
+            = CreateObject<ConstantSpeedPropagationDelayModel> ();
+          spectrumChannel->SetPropagationDelayModel (delayModel);
+
+
 	phy.SetChannel (spectrumChannel);
 
 	mac.SetType ("ns3::StaWifiMac", "MaxMissedBeacons", UintegerValue (10000),

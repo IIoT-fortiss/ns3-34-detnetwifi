@@ -165,9 +165,9 @@ main (int argc, char *argv[])
 	csmaY.SetChannelAttribute ("DataRate", StringValue ("100Mbps"));
 	csmaY.SetChannelAttribute ("Delay", TimeValue (NanoSeconds (6560)));
 	NetDeviceContainer switchAPLink;
-	switchAPLink = csmaX.Install (NodeContainer(switchNodeContainer.Get (0), APNodeContainer.Get(0)));
+	switchAPLink = csmaX.Install (NodeContainer(switchNodeContainer.Get (0), APNodeContainer.Get(0))); //Why not csmaY
 
-	// Create container for the link and devices
+	// Create container for the link and devices   (WHY?)
 	NetDeviceContainer APDevices;
 	APDevices.Add(switchAPLink.Get(1)); //link to switch0 and AP0
 	switch0Link.Add(switchAPLink.Get(0)); // link to AP0 and switch0
@@ -215,9 +215,9 @@ main (int argc, char *argv[])
 	// ----------------------------------------------------------------------
 	
 	NetDeviceContainer apDevices, staDevices;
-
+	std::string ssid_name = "ns-3-ssid";
 	WifiSetup wifi;
-	wifi.ConfigureDevices(APNodeContainer, wifiStaNodeContainer);
+	wifi.ConfigureDevices(APNodeContainer, wifiStaNodeContainer,ssid_name);
 	apDevices = wifi.GetNetDeviceContainerAP();
 	staDevices = wifi.GetNetDeviceContainerSTA();
 
