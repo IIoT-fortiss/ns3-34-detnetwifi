@@ -70,7 +70,7 @@ PerfectClockModelImpl::GetLocalTime ()
   Time localTime;
   Time globalTime = Simulator::Now ();
   localTime = GlobalToLocalTime (globalTime);
-  NS_LOG_UNCOND ("LOCALTIME " << localTime);
+  //NS_LOG_UNCOND ("LOCALTIME " << localTime);
   return localTime;
 }
 

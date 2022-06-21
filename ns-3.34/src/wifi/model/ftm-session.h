@@ -28,7 +28,8 @@
 #include "ns3/ftm-header.h"
 #include "ns3/nstime.h"
 #include "ns3/ftm-error-model.h"
-
+#include "ns3/perfect-clock-model-impl.h"
+#include "ns3/local-clock.h"
 
 namespace ns3 {
 
@@ -102,7 +103,22 @@ public:
    * \param callback the user function callback
    */
   void SetSessionOverCallback (Callback<void, FtmSession> callback);
-
+  
+  /**
+   * Set the callback when time offsets between AP and STA needs to calaculated. As of now, the offset is calculated
+   * during second FTM of the first burst.
+   *
+   * \param callback the user function callback
+   */
+  void SetOffsetCorrectionCallback (Callback<void, Ptr<FtmSession::FtmDialog>, FtmSession> callback);
+  
+  /**
+   * Set the callback when the propagation delay needs to be calculated. As of now, the Propgation delay is calculated 
+   * during last FTM of last the burst
+   *
+   * \param callback the user function callback
+   */
+  void SetPropgationDelayCallback (Callback<void, FtmSession> callback);
   /**
    * Set the session over callback of the manager. Used to remove sessions that have ended.
    *
@@ -211,6 +227,34 @@ public:
    * \param error_model the FtmErrorModel
    */
   void SetFtmErrorModel (Ptr<FtmErrorModel> error_model);
+  
+  /**
+   * Set local clock of AP for time synchronization.
+   *
+   * \param clockAP local clock of AP
+   */
+  void SetAPTSClock (Ptr<LocalClock> clockAP);
+
+   /**
+   * Set local clock of STA for time synchronization.
+   *
+   * \param clockSTA local clock of STA
+   */
+  void SetSTATSClock (Ptr<LocalClock> clockSTA);
+  
+   /**
+   * Get the local clock of AP used for time synchronization.
+   *
+   * \return local clock of AP
+   */
+  Ptr<LocalClock> GetAPTSClock (void);
+
+  /**
+   * Get the local clock of STA used for time synchronization.
+   *
+   * \return local clock of STA
+   */
+  Ptr<LocalClock> GetSTATSClock (void);
 
   /**
    * Enables live RTT feedback. This means the RTT is given to the specified function, immediately after calculation.
@@ -277,6 +321,8 @@ private:
   bool m_session_over_callback_set; //!< If a session over callback has been specified.
 
   Ptr<FtmErrorModel> m_ftm_error_model; //!< The FTM error model.
+  Ptr<LocalClock> clock_AP; /* Local clock of AP to be associated to the FTM session */
+  Ptr<LocalClock> clock_STA; /* Local clock of STA to be associated to the FTM session */
 
   std::list<int64_t> m_rtt_list; //!< The RTT list.
 
@@ -288,7 +334,8 @@ private:
   Callback<void, FtmSession> session_over_callback; //!< Session over user callback.
   Callback<void, Mac48Address, Time> block_session; //!< Block session callback.
   Callback<void, int64_t> live_rtt; //!< Live RTT callback.
-
+  Callback<void, Ptr<FtmSession::FtmDialog>, FtmSession> offset_correction_callback;  //!< Offset Correction callback
+  Callback<void, FtmSession> propagation_delay_callback; //!< Propagation delay correction callback
   /**
    * Creates the default FtmParams
    */
@@ -376,6 +423,12 @@ private:
    */
   void CalculateRTT (Ptr<FtmDialog> dialog);
 
+  /**
+   * Calculates Offset between the AP and STA clocks.
+   *
+   * \param dialog the FtmDialog to calculate offset
+   */
+  void OffsetCorrection (Ptr<FtmDialog> dialog);
   Callback<void, Mac48Address, FtmRequestHeader> session_override; //!< The session over ride callback to the manager.
 
   /**

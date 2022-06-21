@@ -20,7 +20,12 @@
 
 #include "ftm-manager.h"
 #include "ns3/core-module.h"
-
+#include "ns3/node-container.h"
+#include "ns3/network-module.h"
+#include "ns3/wifi-net-device.h"
+#include "ns3/wifi-mac.h"
+#include "ns3/perfect-clock-model-impl.h"
+#include "ns3/local-clock.h"
 
 namespace ns3 {
 
@@ -72,7 +77,6 @@ FtmManager::~FtmManager ()
 void
 FtmManager::PhyTxBegin(Ptr<const Packet> packet, double num)
 {
-
   Time now = Simulator::Now();
   int64_t pico_sec = now.GetPicoSeconds();
   pico_sec &= 0x0000FFFFFFFFFFFF;
@@ -92,9 +96,9 @@ FtmManager::PhyTxBegin(Ptr<const Packet> packet, double num)
                 {
                   FtmResponseHeader ftm_resp_hdr;
                   copy->RemoveHeader(ftm_resp_hdr);
-                  session->SetT1(ftm_resp_hdr.GetDialogToken(), pico_sec);
-
-                  received_packets = 0;
+		  /* Set T1 from the local clock of AP */
+		  session->SetT1(ftm_resp_hdr.GetDialogToken(), (session->GetAPTSClock()->GetLocalTime().GetPicoSeconds() & 0x0000FFFFFFFFFFFF));
+		  received_packets = 0;
                   awaiting_ack = true;
 
                   PacketInPieces pieces;
@@ -113,7 +117,8 @@ FtmManager::PhyTxBegin(Ptr<const Packet> packet, double num)
               Ptr<FtmSession> session = FindSession (m_current_rx_packet.mac_hdr.GetAddr2());
               if (session != 0)
                 {
-                  session->SetT3(m_current_rx_packet.ftm_res_hdr.GetDialogToken(), pico_sec);
+		  /* Set T3 from the local clock of STA */
+		  session->SetT3(m_current_rx_packet.ftm_res_hdr.GetDialogToken(), ( session->GetSTATSClock()->GetLocalTime().GetPicoSeconds() & 0x0000FFFFFFFFFFFF));
                 }
           }
       }
@@ -148,8 +153,9 @@ FtmManager::PhyRxBegin(Ptr<const Packet> packet, RxPowerWattPerChannelBand rxPow
                   Ptr<FtmSession> session = FindSession(partner);
                   if (session != 0 && ftm_res_hdr.GetDialogToken() != 0)
                     {
-                      session->SetT2(ftm_res_hdr.GetDialogToken(), pico_sec);
-                      PacketInPieces pieces;
+		      /* Set T2 from the local clock of STA */
+		      session->SetT2(ftm_res_hdr.GetDialogToken(), ( session->GetSTATSClock()->GetLocalTime().GetPicoSeconds() & 0x0000FFFFFFFFFFFF));
+		      PacketInPieces pieces;
                       pieces.mac_hdr = hdr;
                       pieces.action_hdr = action_hdr;
                       pieces.ftm_res_hdr = ftm_res_hdr;
@@ -164,7 +170,8 @@ FtmManager::PhyRxBegin(Ptr<const Packet> packet, RxPowerWattPerChannelBand rxPow
               Ptr<FtmSession> session = FindSession (m_current_tx_packet.mac_hdr.GetAddr1());
               if (session != 0)
                 {
-                  session->SetT4(m_current_tx_packet.ftm_res_hdr.GetDialogToken(), pico_sec);
+		/* Set T4 from the local clock of AP */
+		session->SetT4(m_current_tx_packet.ftm_res_hdr.GetDialogToken(), ( session->GetAPTSClock()->GetLocalTime().GetPicoSeconds() & 0x0000FFFFFFFFFFFF ));
                 }
           }
           else if(awaiting_ack && received_packets > 1) { //this needs to be checked also for non ack, cause if ack never arrives but other packet, its still an error
@@ -178,6 +185,24 @@ void
 FtmManager::SetMacAddress(Mac48Address addr)
 {
   m_mac_address = addr;
+}
+
+Ptr<FtmSession>
+FtmManager::CreateNewSession (Mac48Address partner, FtmSession::SessionType type, Ptr<LocalClock> clk_AP)
+{
+  if(FindSession(partner) == 0 && !CheckSessionBlocked (partner) && partner != m_mac_address)
+    {
+      Ptr<FtmSession> new_session = CreateObject<FtmSession> ();
+      new_session->InitSession(partner, type, MakeCallback(&FtmManager::SendPacket, this));
+      new_session->SetSessionOverCallbackManager(MakeCallback(&FtmManager::SessionOver, this));
+      new_session->SetBlockSessionCallback(MakeCallback(&FtmManager::BlockSession, this));
+      new_session->SetOverrideCallback(MakeCallback(&FtmManager::OverrideSession, this));
+      new_session->SetPreambleDetectionDuration(m_preamble_detection_duration);
+      new_session->SetAPTSClock(clk_AP);
+      sessions.insert({partner, new_session});
+      return new_session;
+    }
+  return 0;
 }
 
 Ptr<FtmSession>
@@ -196,6 +221,7 @@ FtmManager::CreateNewSession (Mac48Address partner, FtmSession::SessionType type
     }
   return 0;
 }
+
 
 void
 FtmManager::SendPacket (Ptr<Packet> packet, WifiMacHeader hdr)
@@ -229,11 +255,45 @@ FtmManager::SessionOver (Mac48Address addr)
 void
 FtmManager::ReceivedFtmRequest (Mac48Address partner, FtmRequestHeader ftm_req)
 {
+  int check = 0;
+  Ptr<Node> node;
   Ptr<FtmSession> session = FindSession (partner);
   if (session == 0)
-    {
-      session = CreateNewSession(partner, FtmSession::FTM_RESPONDER);
-    }
+  {
+      /* This part of code involves finding the FTM responder node and associating 
+       * the local clock of AP to the FTM responder session. In other words when 
+       * the FTM Responder (AP) initiates the session, the AP's local clock has 
+       * to be associated to this particular session so that we are able to fetch the
+       * timestamps of the local clock of AP.*/
+      for (uint32_t i = 0; i < NodeList::GetNNodes (); i++)
+      {
+          node = NodeList::GetNode (i);
+          uint32_t nDevices = node->GetNDevices ();
+          for (uint32_t j = 0; j < nDevices; ++j)
+          {
+              Ptr<NetDevice> pThisDev = node->GetDevice (j);
+	      if(pThisDev->GetObject<WifiNetDevice> () != NULL)
+	      {
+		  Ptr<WifiNetDevice>dev =DynamicCast<WifiNetDevice> (pThisDev);
+		  Ptr<WifiMac> mac = dev->GetMac ();
+
+		  if ( m_mac_address == mac->GetAddress())
+		  {
+			check = 1;
+		  	break;
+		  }
+	      }
+          }
+          
+	  if(check==1)
+	     break;
+      }
+  
+      Ptr<LocalClock> clk_AP = node->GetObject<LocalClock>();
+      session = CreateNewSession(partner, FtmSession::FTM_RESPONDER, clk_AP);
+    
+  }
+  
   session->ProcessFtmRequest(ftm_req);
 }
 

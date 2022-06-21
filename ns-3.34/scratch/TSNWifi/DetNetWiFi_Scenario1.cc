@@ -1,3 +1,11 @@
+/**
+ * Copyright (C) fortiss GmbH
+ * @author Chitiphat
+ * @author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
+ * @author Ahmed
+ * Detnetwifi Scenario 1.
+ */
+
 #include "ns3/core-module.h"
 #include "ns3/network-module.h"
 #include "ns3/applications-module.h"
@@ -24,6 +32,17 @@
 #include "ns3/perfect-clock-model-impl.h"
 #include "ns3/local-clock.h"
 
+#include "ns3/command-line.h"
+#include "ns3/config.h"
+#include "ns3/log.h"
+#include "ns3/ap-wifi-mac.h"
+#include "ns3/sta-wifi-mac.h"
+#include "ns3/ftm-header.h"
+#include "ns3/mgt-headers.h"
+#include "ns3/ftm-error-model.h"
+#include "ns3/pointer.h"
+
+
 #include "ns3/point-to-point-module.h"
 #include "ns3/netanim-module.h"
 #include "ns3/constant-position-mobility-model.h"
@@ -33,6 +52,7 @@
 #include "send-action-frame-application.h"
 #include "wifi-setup.h" //Header file has been modified
 #include "Sta-priority.h"
+#include "ftm_sync.h"
 
 #include "ns3/on-off-helper.h"
 #include "ns3/packet-sink.h"
@@ -75,6 +95,13 @@ int32_t ipv4PacketFilterPrio0(Ptr<QueueDiscItem> item);
 void SendActionFrameSetup(Ptr<ns3::Node> Node, Time Freq, int StaID, int SpID, int WakeInterval, int WakeDuration, int WakeTime, Time StartTime, Time StopTime);
 void SleepCycleSetup(Ptr<ns3::Node> Node, int StaID, Time StartTime, Time StopTime);
 
+/* Local Clock Objects for AP and Switch */
+Ptr<LocalClock> clock0 = CreateObject<LocalClock> ();
+Ptr<LocalClock> clock1 = CreateObject<LocalClock> ();
+
+int rss;
+
+
 Time callbackfunc(){
   return Simulator::Now();
 }
@@ -84,7 +111,7 @@ main (int argc, char *argv[])
 {
 
 
-	double simulationTime = 10;
+	int simulationTime = 20;
 
 	bool verbose = true;
 	uint32_t nWifi = 3;// Adding 3 nodes
@@ -118,7 +145,7 @@ main (int argc, char *argv[])
 	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
                           EnumValue (WifiAcknowledgment::DL_MU_TF_MU_BAR));
 	if (verbose) {
-		/*
+		
 		LogComponentEnable("UdpL4Protocol", LOG_LEVEL_ALL);
 		LogComponentEnable("UdpSocketImpl", LOG_LEVEL_ALL);
 		LogComponentEnable("UdpClient", LOG_LEVEL_ALL);
@@ -127,16 +154,18 @@ main (int argc, char *argv[])
 		LogComponentEnable("ClockModel", LOG_LEVEL_ALL);
 		LogComponentEnable("PerfectClockModelImpl", LOG_LEVEL_ALL);
 		LogComponentEnable("LocalTimeSimulatorImpl", LOG_LEVEL_ALL);	
-*/
-LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
-      LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);	
+		
+		LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
+		LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);	
 	}
 	GlobalValue::Bind ("ChecksumEnabled", BooleanValue (true));
-	Time::SetResolution (Time::NS);
 	Time sendPeriod,scheduleDuration,simulationDuration;
 	simulationDuration = 2*scheduleDuration*NUMBER_OF_SCHEDULE_ENTRYS;
 	sendPeriod = MilliSeconds(250);
 	CallbackValue timeSource = MakeCallback(&callbackfunc);
+
+	//enable FTM through attribute system
+	Config::SetDefault ("ns3::RegularWifiMac::FTM_Enabled", BooleanValue(true));
 
 	// ======================================================================
 	// Create Devices and each connections between devices
@@ -203,11 +232,10 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	// Installing local clock
 	// ----------------------------------------------------------------------
 	GlobalValue::Bind ("SimulatorImplementationType", StringValue ("ns3::LocalTimeSimulatorImpl"));
-	NodeContainer AllNodeContainer =NodeContainer(wireStaNodeContainer,wifi1StaNodeContainer,wifi2StaNodeContainer,switchNodeContainer);
-	AllNodeContainer.Add(AP1NodeContainer);
-	AllNodeContainer.Add(AP2NodeContainer);
+	NodeContainer AllNodeContainer =NodeContainer(wireStaNodeContainer,wifi2StaNodeContainer);
+	
 	int numnodes = AllNodeContainer.GetN();
-	NS_LOG_UNCOND("\nTotal number of Nodes: " << numnodes);
+	//NS_LOG_UNCOND("\nTotal number of Nodes: " << numnodes);
 	Ptr<LocalClock> clock[numnodes] = {CreateObject<LocalClock> ()};
 	
 	Time init_offset = Seconds (0);
@@ -220,15 +248,47 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 		clockImpl->SetAttribute ("Offset", TimeValue (init_offset));
 		clock[i] = CreateObject<LocalClock> ();
 		clock[i]->SetAttribute ("ClockModel", PointerValue (clockImpl));
-		Ptr<Node> n = AllNodeContainer.Get (i);
-		n->AggregateObject (clock[i]);
+		//Ptr<Node> n = AllNodeContainer.Get (i);
+		AllNodeContainer.Get (i)->AggregateObject (clock[i]);
 	}
+
+	Time init_offset_0 = Seconds (0);
+	Time init_offset_1 = Seconds (100);
+	Time init_offset_2 = Seconds (0);
+	Time init_offset_3 = Seconds (0);
+
+	Ptr<PerfectClockModelImpl> clockImpl0 = CreateObject <PerfectClockModelImpl> ();
+	Ptr<PerfectClockModelImpl> clockImpl1 = CreateObject <PerfectClockModelImpl> ();
+	Ptr<PerfectClockModelImpl> clockImpl2 = CreateObject <PerfectClockModelImpl> ();
+	Ptr<PerfectClockModelImpl> clockImpl3 = CreateObject <PerfectClockModelImpl> ();
+
+	clockImpl0->SetAttribute ("Frequency", DoubleValue (freq));
+	clockImpl1->SetAttribute ("Frequency", DoubleValue (freq));
+	clockImpl2->SetAttribute ("Frequency", DoubleValue (freq));
+	clockImpl0->SetAttribute ("Offset", TimeValue (init_offset_0));
+	clockImpl1->SetAttribute ("Offset", TimeValue (init_offset_1));
+	clockImpl2->SetAttribute ("Offset", TimeValue (init_offset_2));
+	clockImpl3->SetAttribute ("Frequency", DoubleValue (freq));
+	clockImpl3->SetAttribute ("Offset", TimeValue (init_offset_3));
+	
+	Ptr<LocalClock> clock2 = CreateObject<LocalClock> ();
+	Ptr<LocalClock> clock3 = CreateObject<LocalClock> ();
+	
+	clock0->SetAttribute ("ClockModel", PointerValue (clockImpl0));
+	clock1->SetAttribute ("ClockModel", PointerValue (clockImpl1));
+	clock2->SetAttribute ("ClockModel", PointerValue (clockImpl2));
+	clock3->SetAttribute ("ClockModel", PointerValue (clockImpl3));
+
+	AP1NodeContainer.Get(0)->AggregateObject (clock0);
+	switchNodeContainer.Get(0)->AggregateObject (clock1);
+	AP2NodeContainer.Get(0)->AggregateObject (clock2);
+	wifi1StaNodeContainer.Get(0)->AggregateObject (clock3);
 
 
 	// ======================================================================
 	// Adding mobility to APs and nodes
 	// ----------------------------------------------------------------------
-	MobilityHelper mobility;
+	/*MobilityHelper mobility;
 	int dw3,dw2,dw1;
 	
 
@@ -257,7 +317,51 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	//int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1)); verifying distance
 
 	//NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
-	
+	*/
+
+
+	// ======================================================================
+        // Adding mobility to APs and nodes
+        // ----------------------------------------------------------------------
+        MobilityHelper mobility;
+        //int dw3,dw2,dw1;
+
+        //dw3 = 15; //distance of w3 from AP1 (reference point AP1);
+        //dw2 = 50; //distance of w2 from AP1;
+        //dw1 = 90; //distance of w1 from AP1;
+
+        Ptr<ListPositionAllocator> positionAllocAP1 = CreateObject<ListPositionAllocator> ();
+        positionAllocAP1->Add (Vector (0, 0, 0)); //Position of AP1 (at 40,0,0)
+        mobility.SetPositionAllocator (positionAllocAP1);
+        mobility.Install(AP1NodeContainer);
+
+        Ptr<ListPositionAllocator> positionAllocAP2 = CreateObject<ListPositionAllocator> ();
+        positionAllocAP2->Add (Vector (5, 0, 0));//Position of AP2 20m from AP1
+        mobility.SetPositionAllocator (positionAllocAP2);
+        mobility.Install(AP2NodeContainer);
+        //int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1));
+        //NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
+
+
+        Ptr<ListPositionAllocator> positionAllocstaw3 = CreateObject<ListPositionAllocator> ();
+        positionAllocstaw3->Add (Vector (25, 0.0, 0.0)); //Position of W3, close to AP1
+        mobility.SetPositionAllocator (positionAllocstaw3);
+        mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
+        mobility.Install (wifi1StaNodeContainer.Get(1));
+
+        Ptr<ListPositionAllocator> positionAllocstaw1 = CreateObject<ListPositionAllocator> ();
+        positionAllocstaw1->Add (Vector (17, 0.0, 0.0)); //Position of W1, close to AP2
+        mobility.SetPositionAllocator (positionAllocstaw1);
+        mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
+        mobility.Install (wifi2StaNodeContainer);
+
+        Ptr<ListPositionAllocator> positionAllocstaw2 = CreateObject<ListPositionAllocator> ();
+        positionAllocstaw2->Add (Vector (5, 0.0, 0.0)); //Position of W2, betweeen the two APs
+        mobility.SetPositionAllocator (positionAllocstaw2);
+        mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
+        mobility.Install (wifi1StaNodeContainer.Get(0));
+
+
 
 	// ======================================================================
 	// Create Wifi helper
@@ -361,19 +465,19 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	
 	
 	//Assigning same address base
-
-	address.SetBase ("192.168.1.0", "255.255.255.0");
+	Ipv4AddressHelper address1;
+	address1.SetBase ("192.168.1.0", "255.255.255.0");
 	Ipv4InterfaceContainer AP1WifiInterfaces,AP2WifiInterfaces; 
-	AP1WifiInterfaces = address.Assign (ap1Devices);//address of AP1
+	AP1WifiInterfaces = address1.Assign (ap1Devices);//address of AP1
 	
 	Ipv4InterfaceContainer sta1Interfaces,sta2Interfaces;
-	sta1Interfaces = address.Assign (sta1Devices);//Assigning address to stations of AP1
+	sta1Interfaces = address1.Assign (sta1Devices);//Assigning address to stations of AP1
 	
 	
-	address.SetBase ("12.0.0.0", "255.255.255.0");
+	address1.SetBase ("12.0.0.0", "255.255.255.0");
 	//we get error when we assign different IP bases to AP1 and AP2
-	AP2WifiInterfaces=address.Assign (ap2Devices);//address of AP2
-	sta2Interfaces=address.Assign (sta2Devices); //Assigning address to stations of AP2
+	AP2WifiInterfaces=address1.Assign (ap2Devices);//address of AP2
+	sta2Interfaces=address1.Assign (sta2Devices); //Assigning address to stations of AP2
 	
 	
 	
@@ -395,7 +499,8 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	switch0DeviceContainer = bridge.Install(switchNodeContainer.Get(0), switch0Link);
 	switch1DeviceContainer = bridge.Install(switchNodeContainer.Get(1), switch1Link);
 	
-	
+	Ipv4InterfaceContainer switchIpInterfaces;
+	switchIpInterfaces = address.Assign(switch0DeviceContainer);	
 	// ======================================================================
 	// Iperf Setup correspond to iperf-setup.cc in DCE
 	// ----------------------------------------------------------------------
@@ -415,24 +520,63 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	server.install(wifiStaNodeContainer.Get(0));
 	*/
 	
+	/* Socket Creation and adding Callback function to send 
+	 * and receive time from switch to AP */
+	TypeId tid = TypeId::LookupByName ("ns3::UdpSocketFactory");
+	Ptr<Socket> recvSink = Socket::CreateSocket (AP1NodeContainer.Get(0), tid);
+	InetSocketAddress local = InetSocketAddress (APInterfaces.GetAddress (0), 80);
+	recvSink->Bind (local);
+	recvSink->SetRecvCallback (MakeCallback (&ReceivePacket));
+
+	Ptr<Socket> source = Socket::CreateSocket (switchNodeContainer.Get(0), tid);
+	InetSocketAddress remote = InetSocketAddress (Ipv4Address::GetAny (), 80);
+	source->Connect (remote);
+	Ptr<Ipv4> ipv4get = switchNodeContainer.Get(0)->GetObject<Ipv4> ();
+
+	    /* FTM - Setting FTM params to start a session */
+	Ptr<NetDevice> ap_ftm = ap1Devices.Get(0);
+	Ptr<NetDevice> sta_ftm = sta1Devices.Get(0);
+	Address recvAddr_ftm = ap_ftm->GetAddress();
+	
+	//convert net device to wifi net device
+	Ptr<WifiNetDevice> wifi_ap_ftm = ap_ftm->GetObject<WifiNetDevice>();
+	Ptr<WifiNetDevice> wifi_sta_ftm = sta_ftm->GetObject<WifiNetDevice>();	
+
+	//set the default FTM params through the attribute system
+	FtmParams ftm_params;
+	ftm_params.SetNumberOfBurstsExponent(2); //2 bursts
+	ftm_params.SetBurstDuration(7); //8 ms burst duration, this needs to be larger due to long processing delay until transmission
+
+	ftm_params.SetMinDeltaFtm(10); //1000 us between frames
+	ftm_params.SetPartialTsfNoPref(true);
+	ftm_params.SetAsap(true);
+	ftm_params.SetFtmsPerBurst(2);
+	ftm_params.SetBurstPeriod(10); //1000 ms between burst periods
+
+	/* Scheduling of FTM session */
+	Simulator::Schedule (Seconds(8),&GenerateTraffic, wifi_ap_ftm, wifi_sta_ftm, recvAddr_ftm, ftm_params, clock0, clock3);
+
+	//set time resolution to pico seconds for the time stamps, as default is in nano seconds. IMPORTANT
+	Time::SetResolution(Time::PS);
+	Simulator::Stop (Seconds (20.0));
 	// ======================================================================
 	// UDP Setup
 	// ----------------------------------------------------------------------
 	
 
 	ApplicationContainer serverApp1;
-	UdpEchoServerHelper server1 (9);///checking with 7
+	UdpServerHelper server1 (9);///checking with 7
 	serverApp1 = server1.Install (wireStaNodeContainer.Get (0));
-	serverApp1.Start (Seconds (0.0));
+	serverApp1.Start (Seconds (15.0));
 	serverApp1.Stop (Seconds (simulationTime + 1));
 	NS_LOG_UNCOND("\nUDP server ");
 
-	UdpEchoClientHelper client1 (wireInterfaces.GetAddress (0), 9);//check with 7
+	UdpClientHelper client1 (wireInterfaces.GetAddress (0), 9);//check with 7
 	client1.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
 	client1.SetAttribute ("Interval", TimeValue (Time ("0.003"))); //packets/s
-	client1.SetAttribute ("PacketSize", UintegerValue (2));
+	client1.SetAttribute ("PacketSize", UintegerValue (200));
 	ApplicationContainer clientApp1 = client1.Install (wifi2StaNodeContainer.Get(0));
-	clientApp1.Start (Seconds (1.2));
+	clientApp1.Start (Seconds (15.2));
 	clientApp1.Stop (Seconds (simulationTime + 1));
                     NS_LOG_UNCOND("\nUDP client ");
 	// ======================================================================
@@ -440,13 +584,13 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	// ----------------------------------------------------------------------
 	Ptr<SwitchTraceApplication> trace1 = CreateObject<SwitchTraceApplication>();
 	trace1->SetNetDevice(switch1DeviceContainer.Get(0));
-	trace1->SetStartTime (Seconds (0.2));
+	trace1->SetStartTime (Seconds (15.2));
     	//trace1->SetStopTime (Seconds (simulationTime));
 	//switchNodeContainer.Get(1)->AddApplication(trace1);
  
 	Ptr<SwitchTraceApplication> trace2 = CreateObject<SwitchTraceApplication>();
 	trace2->SetNetDevice(switch0DeviceContainer.Get(0));
-	trace2->SetStartTime (Seconds (0.2));
+	trace2->SetStartTime (Seconds (15.2));
     	//trace2->SetStopTime (Seconds (simulationTime));
 	//switchNodeContainer.Get(0)->AddApplication(trace2);
 
@@ -504,12 +648,27 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	// ======================================================================
 	
 	
-	Simulator::Schedule (Seconds (0), &Ipv4GlobalRoutingHelper::PopulateRoutingTables);
+	Simulator::Schedule (Seconds (15), &Ipv4GlobalRoutingHelper::PopulateRoutingTables);
 	
 	FlowMonitorHelper flowmon;
   	Ptr<FlowMonitor> monitor = flowmon.InstallAll();
 
 	Simulator::Stop (Seconds (simulationTime));
+	
+	/*Schedule the sending of time from switch to AP */
+	for (int z = 0; z < 1 ; z += 1)
+	{
+		Simulator::ScheduleWithContext (0, Seconds (z), &sendtime, source, AP1NodeContainer.Get(0)->GetObject<Ipv4>()->GetAddress (1,0).GetLocal(), 80, clock0, clock1);
+	}
+	
+	/* Schedule the printing of local clock values of AP, STA and Switch */
+	for (int iz = 0; iz < simulationTime; iz += 1)
+        {
+                Simulator::ScheduleWithContext (0, Seconds (iz), &printTimes, clock0, clock3, clock1);
+	}
+
+
+
 
 	/**
 	 * Saving output as .pcap file
@@ -597,7 +756,8 @@ LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
 	NS_LOG_UNCOND("End to End Delay =" << Delay);
 	NS_LOG_UNCOND("End to End Jitter delay =" << Jitter);
 	NS_LOG_UNCOND("Total Flow id " << j);
-int checkdist = mobility.GetDistanceSquaredBetween(AP2NodeContainer.Get(0),wifi2StaNodeContainer.Get(0));
+	
+	int checkdist = mobility.GetDistanceSquaredBetween(AP2NodeContainer.Get(0),wifi2StaNodeContainer.Get(0));
 	NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
 
 	/**

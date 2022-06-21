@@ -41,7 +41,7 @@
 #include "ns3/mgt-headers.h"
 #include "ns3/ftm-error-model.h"
 #include "ns3/pointer.h"
-
+#include "ns3/ftm-session.h"
 
 using namespace ns3;
 
@@ -53,6 +53,13 @@ void SessionOver (FtmSession session)
 printf("RTT: %ld\n",session.GetMeanRTT ());  
 //NS_LOG_UNCOND ("RTT: " << session.GetMeanRTT ());
 }
+
+void OffsetManager (Ptr<FtmSession::FtmDialog> dialog, FtmSession session)
+{
+printf("OffsetMgmt \n");
+NS_LOG_UNCOND("dialog->t1 " << dialog->t1);
+}
+
 
 Ptr<WirelessFtmErrorModel::FtmMap> map;
 
@@ -90,6 +97,7 @@ static void GenerateTraffic (Ptr<WifiNetDevice> ap, Ptr<WifiNetDevice> sta, Addr
   session->SetFtmParams(ftm_params);
 
   session->SetSessionOverCallback(MakeCallback(&SessionOver));
+  session->SetOffsetCorrectionCallback(MakeCallback(&OffsetManager));
   session->SessionBegin();
 }
 
@@ -160,7 +168,7 @@ int main (int argc, char *argv[])
   MobilityHelper mobility;
 
   Ptr<ListPositionAllocator> positionAlloc = CreateObject<ListPositionAllocator> ();
-  positionAlloc->Add (Vector (dist, 0, 0));
+  positionAlloc->Add (Vector (2.0, 0, 0));
   mobility.SetPositionAllocator (positionAlloc);
   mobility.Install(c.Get (0));
 
@@ -190,14 +198,13 @@ int main (int argc, char *argv[])
   //set the default FTM params through the attribute system
   FtmParams ftm_params;
   ftm_params.SetNumberOfBurstsExponent(burst_exponent); //2 bursts
-  ftm_params.SetBurstDuration(burst_duration); //8 ms burst duration, this needs to be larger due to long processing delay until transmission
+  ftm_params.SetBurstDuration(9); //8 ms burst duration, this needs to be larger due to long processing delay until transmission
 
-  ftm_params.SetMinDeltaFtm(1); //1000 us between frames
+  ftm_params.SetMinDeltaFtm(10); //1000 us between frames
   ftm_params.SetPartialTsfNoPref(true);
-  ftm_params.SetAsap(asap);
+  ftm_params.SetAsap(true);
   ftm_params.SetFtmsPerBurst(ftms);
-  ftm_params.SetBurstPeriod(burst_period); //1000 ms between burst periods
-
+  ftm_params.SetBurstPeriod(10); //1000 ms between burst periods
   Simulator::ScheduleNow (&GenerateTraffic, wifi_ap, wifi_sta, recvAddr, ftm_params);
   //set time resolution to pico seconds for the time stamps, as default is in nano seconds. IMPORTANT
   Time::SetResolution(Time::PS);

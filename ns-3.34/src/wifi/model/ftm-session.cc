@@ -23,7 +23,8 @@
 #include "ns3/core-module.h"
 #include "ns3/mgt-headers.h"
 #include "ns3/wifi-mac-header.h"
-
+#include "ns3/perfect-clock-model-impl.h"
+#include "ns3/local-clock.h"
 
 namespace ns3 {
 
@@ -60,12 +61,17 @@ FtmSession::FtmSession ()
   m_dialog_token_overflow = false;
   m_session_active = false;
   m_ftm_error_model = CreateObject<FtmErrorModel> ();
+  /* Create Objects for local clocks of AP and STA for theirs respective sessions */
+  clock_AP = CreateObject<LocalClock> ();
+  clock_STA = CreateObject<LocalClock> ();
   m_live_rtt_enabled = false;
   CreateDefaultFtmParams ();
 
   send_packet = MakeNullCallback <void, Ptr<Packet>, WifiMacHeader> ();
   session_over_ftm_manager_callback = MakeNullCallback<void, Mac48Address> ();
   session_over_callback = MakeNullCallback<void, FtmSession> ();
+  offset_correction_callback = MakeNullCallback<void, Ptr<FtmSession::FtmDialog>, FtmSession> (); /* Offset Correction Callback */
+  propagation_delay_callback = MakeNullCallback<void, FtmSession> (); /* Propagation delay manager callback */
   block_session = MakeNullCallback<void, Mac48Address, Time> ();
   live_rtt = MakeNullCallback<void, int64_t> ();
   session_override = MakeNullCallback<void, Mac48Address, FtmRequestHeader> ();
@@ -74,6 +80,8 @@ FtmSession::FtmSession ()
 FtmSession::~FtmSession ()
 {
   m_ftm_error_model = 0;
+  clock_AP = 0;
+  clock_STA = 0;
   m_rtt_list.clear();
   m_ftm_dialogs.clear();
   m_current_dialog = 0;
@@ -82,6 +90,8 @@ FtmSession::~FtmSession ()
   send_packet = MakeNullCallback <void, Ptr<Packet>, WifiMacHeader> ();
   session_over_ftm_manager_callback = MakeNullCallback<void, Mac48Address> ();
   session_over_callback = MakeNullCallback<void, FtmSession> ();
+  offset_correction_callback = MakeNullCallback<void, Ptr<FtmSession::FtmDialog>, FtmSession> ();
+  propagation_delay_callback = MakeNullCallback<void, FtmSession> ();
   block_session = MakeNullCallback<void, Mac48Address, Time> ();
   live_rtt = MakeNullCallback<void, int64_t> ();
   session_override = MakeNullCallback<void, Mac48Address, FtmRequestHeader> ();
@@ -116,6 +126,19 @@ FtmSession::GetFtmParams (void)
 {
   return m_ftm_params;
 }
+
+Ptr<LocalClock>
+FtmSession::GetAPTSClock (void)
+{
+  return clock_AP;
+}
+
+Ptr<LocalClock>
+FtmSession::GetSTATSClock (void)
+{
+  return clock_STA;
+}
+
 
 void
 FtmSession::ProcessFtmRequest (FtmRequestHeader ftm_req)
@@ -219,7 +242,14 @@ FtmSession::ProcessFtmResponse (FtmResponseHeader ftm_res)
         {
           follow_up_dialog->t1 = ftm_res.GetTimeOfDeparture();
           follow_up_dialog->t4 = ftm_res.GetTimeOfArrival();
-          CalculateRTT (follow_up_dialog);
+	  
+	  // Check for offset correction
+	  if(m_number_of_bursts_remaining == std::pow(2,m_ftm_params.GetNumberOfBurstsExponent()) - 1)
+	  {
+	  	OffsetCorrection(follow_up_dialog);
+	  }
+	  
+	  CalculateRTT (follow_up_dialog);
         }
     }
 
@@ -568,6 +598,19 @@ FtmSession::SetSessionOverCallback (Callback<void, FtmSession> callback)
 }
 
 void
+FtmSession::SetOffsetCorrectionCallback (Callback<void, Ptr<FtmSession::FtmDialog>, FtmSession> callback)
+{
+  offset_correction_callback = callback;
+}
+
+void
+FtmSession::SetPropgationDelayCallback (Callback<void, FtmSession> callback)
+{
+  propagation_delay_callback = callback;
+}
+
+
+void
 FtmSession::SetSessionOverCallbackManager (Callback<void, Mac48Address> callback)
 {
   session_over_ftm_manager_callback = callback;
@@ -679,6 +722,12 @@ FtmSession::GetIndividualRTT (void)
 }
 
 void
+FtmSession::OffsetCorrection (Ptr<FtmSession::FtmDialog> dg)
+{
+	offset_correction_callback (dg, *this);
+}
+
+void
 FtmSession::CalculateRTT (Ptr<FtmDialog> dialog)
 {
   int64_t rtt = 0;
@@ -700,16 +749,15 @@ FtmSession::CalculateRTT (Ptr<FtmDialog> dialog)
     {
       diff_t3_t2 = dialog->t3 - dialog->t2;
     }
+  
   rtt = diff_t4_t1 - diff_t3_t2;
-
-  //need to remove the duration twice, because we received twice per dialog
-  //and otherwise readings are 8us off
+  
   rtt -= 2 * m_preamble_detection_duration;
-
-  //add the error given by the current error model, by default error model is disabled
+  
   rtt += m_ftm_error_model->GetFtmError();
-
-  m_rtt_list.push_back (rtt);
+ 
+  if( rtt > 0)
+	  m_rtt_list.push_back (rtt);
 
   if (m_live_rtt_enabled)
     {
@@ -753,6 +801,7 @@ FtmSession::EndSession (void)
 //  if (m_session_over_callback_set && m_session_type == FTM_INITIATOR) //to fix break from session_override
   if (m_session_over_callback_set)
     {
+      propagation_delay_callback(*this);
       session_over_callback (*this);
     }
 }
@@ -803,6 +852,18 @@ FtmSession::SetFtmErrorModel (Ptr<FtmErrorModel> error_model)
 {
   m_ftm_error_model = error_model;
 }
+
+void
+FtmSession::SetAPTSClock (Ptr<LocalClock> clockAP)
+{
+  clock_AP = clockAP;
+}
+void
+FtmSession::SetSTATSClock (Ptr<LocalClock> clockSTA)
+{
+  clock_STA = clockSTA;
+}
+
 
 void
 FtmSession::EnableLiveRTTFeedback (Callback<void, int64_t> callback)
