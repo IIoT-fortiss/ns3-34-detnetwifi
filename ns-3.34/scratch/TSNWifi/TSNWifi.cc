@@ -28,11 +28,11 @@
 #include "ns3/netanim-module.h"
 #include "ns3/constant-position-mobility-model.h"
 
-#include "sleep-cycle-application.h"
-#include "switch-trace-application.h"
-#include "send-action-frame-application.h"
-#include "wifi-setup.h"
-#include "Sta-priority.h"
+#include "ns3/sleep-cycle-application.h"
+#include "ns3/switch-trace-application.h"
+#include "ns3/send-action-frame-application.h"
+#include "ns3/wifi-setup.h"
+#include "ns3/Sta-priority.h"
 
 #include "ns3/on-off-helper.h"
 #include "ns3/packet-sink.h"

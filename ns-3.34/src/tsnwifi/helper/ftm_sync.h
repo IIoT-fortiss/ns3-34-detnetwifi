@@ -17,9 +17,6 @@
 
 using namespace ns3;
 
-extern Ptr<LocalClock> clock0; /* local clock of AP */
-extern Ptr<LocalClock> clock1; /* local clock of Switch */
-
 /**
  * sendtime - Send time from switch to AP.
  *

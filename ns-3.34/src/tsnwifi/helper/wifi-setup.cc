@@ -1,4 +1,4 @@
-#include "wifi-setup.h"
+#include "ns3/wifi-setup.h"
 #include "ns3/internet-module.h"
 #include "ns3/ssid.h"
 #include "ns3/spectrum-wifi-helper.h"

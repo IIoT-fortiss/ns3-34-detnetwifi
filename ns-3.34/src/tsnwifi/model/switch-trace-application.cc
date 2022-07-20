@@ -1,7 +1,7 @@
 #include "ns3/mobility-model.h"
 #include "ns3/log.h"
 #include "ns3/simulator.h"
-#include "switch-trace-application.h"
+#include "ns3/switch-trace-application.h"
 #include "ns3/random-variable-stream.h"
 #include "ns3/inet-socket-address.h"
 #include "ns3/ipv4-address.h"

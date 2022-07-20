@@ -1,4 +1,4 @@
-#include "Sta-priority.h"
+#include "ns3/Sta-priority.h"
 
 #include "ns3/tsn-module.h"
 #include "ns3/traffic-control-module.h"

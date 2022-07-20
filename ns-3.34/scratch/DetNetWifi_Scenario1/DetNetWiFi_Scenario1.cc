@@ -47,12 +47,12 @@
 #include "ns3/netanim-module.h"
 #include "ns3/constant-position-mobility-model.h"
 
-#include "sleep-cycle-application.h"
-#include "switch-trace-application.h"
-#include "send-action-frame-application.h"
-#include "wifi-setup.h" //Header file has been modified
-#include "Sta-priority.h"
-#include "ftm_sync.h"
+#include "ns3/sleep-cycle-application.h"
+#include "ns3/switch-trace-application.h"
+#include "ns3/send-action-frame-application.h"
+#include "ns3/wifi-setup.h" //Header file has been modified
+#include "ns3/Sta-priority.h"
+#include "ns3/ftm_sync.h"
 
 #include "ns3/on-off-helper.h"
 #include "ns3/packet-sink.h"
@@ -88,16 +88,12 @@
 
 using namespace ns3;
 
-NS_LOG_COMPONENT_DEFINE ("TSNWifi");
+NS_LOG_COMPONENT_DEFINE ("DetNetWifi_Scenario1");
 
 int32_t ipv4PacketFilterPrio5(Ptr<QueueDiscItem> item);
 int32_t ipv4PacketFilterPrio0(Ptr<QueueDiscItem> item);
 void SendActionFrameSetup(Ptr<ns3::Node> Node, Time Freq, int StaID, int SpID, int WakeInterval, int WakeDuration, int WakeTime, Time StartTime, Time StopTime);
 void SleepCycleSetup(Ptr<ns3::Node> Node, int StaID, Time StartTime, Time StopTime);
-
-/* Local Clock Objects for AP and Switch */
-Ptr<LocalClock> clock0 = CreateObject<LocalClock> ();
-Ptr<LocalClock> clock1 = CreateObject<LocalClock> ();
 
 int rss;
 
@@ -257,10 +253,10 @@ main (int argc, char *argv[])
 	Time init_offset_2 = Seconds (0);
 	Time init_offset_3 = Seconds (0);
 
-	Ptr<PerfectClockModelImpl> clockImpl0 = CreateObject <PerfectClockModelImpl> ();
-	Ptr<PerfectClockModelImpl> clockImpl1 = CreateObject <PerfectClockModelImpl> ();
-	Ptr<PerfectClockModelImpl> clockImpl2 = CreateObject <PerfectClockModelImpl> ();
-	Ptr<PerfectClockModelImpl> clockImpl3 = CreateObject <PerfectClockModelImpl> ();
+	Ptr<PerfectClockModelImpl> clockImpl0 = CreateObject <PerfectClockModelImpl> ();  /* Clock Model for AP1 */
+	Ptr<PerfectClockModelImpl> clockImpl1 = CreateObject <PerfectClockModelImpl> ();  /* Clock Model for Switch */
+	Ptr<PerfectClockModelImpl> clockImpl2 = CreateObject <PerfectClockModelImpl> ();  /* Clock Model for AP2 */
+	Ptr<PerfectClockModelImpl> clockImpl3 = CreateObject <PerfectClockModelImpl> ();  /* Clock Model for STA1 */
 
 	clockImpl0->SetAttribute ("Frequency", DoubleValue (freq));
 	clockImpl1->SetAttribute ("Frequency", DoubleValue (freq));
@@ -270,15 +266,18 @@ main (int argc, char *argv[])
 	clockImpl2->SetAttribute ("Offset", TimeValue (init_offset_2));
 	clockImpl3->SetAttribute ("Frequency", DoubleValue (freq));
 	clockImpl3->SetAttribute ("Offset", TimeValue (init_offset_3));
-	
-	Ptr<LocalClock> clock2 = CreateObject<LocalClock> ();
-	Ptr<LocalClock> clock3 = CreateObject<LocalClock> ();
-	
+
+	Ptr<LocalClock> clock0 = CreateObject<LocalClock> ();   /* Local Clock Objects for AP1 */
+	Ptr<LocalClock> clock1 = CreateObject<LocalClock> ();	/* Local Clock Objects for Switch */
+	Ptr<LocalClock> clock2 = CreateObject<LocalClock> ();   /* Local Clock Objects for AP2 */
+	Ptr<LocalClock> clock3 = CreateObject<LocalClock> ();   /* Local Clock Objects for STA1 */
+
 	clock0->SetAttribute ("ClockModel", PointerValue (clockImpl0));
 	clock1->SetAttribute ("ClockModel", PointerValue (clockImpl1));
 	clock2->SetAttribute ("ClockModel", PointerValue (clockImpl2));
 	clock3->SetAttribute ("ClockModel", PointerValue (clockImpl3));
 
+	/* Aggregration of Local clock to their respective nodes */
 	AP1NodeContainer.Get(0)->AggregateObject (clock0);
 	switchNodeContainer.Get(0)->AggregateObject (clock1);
 	AP2NodeContainer.Get(0)->AggregateObject (clock2);
@@ -527,8 +526,10 @@ main (int argc, char *argv[])
 	InetSocketAddress local = InetSocketAddress (APInterfaces.GetAddress (0), 80);
 	recvSink->Bind (local);
 	recvSink->SetRecvCallback (MakeCallback (&ReceivePacket));
+	AP1NodeContainer.Get(0)->AggregateObject (recvSink);
 
 	Ptr<Socket> source = Socket::CreateSocket (switchNodeContainer.Get(0), tid);
+	switchNodeContainer.Get(0)->AggregateObject (source);
 	InetSocketAddress remote = InetSocketAddress (Ipv4Address::GetAny (), 80);
 	source->Connect (remote);
 	Ptr<Ipv4> ipv4get = switchNodeContainer.Get(0)->GetObject<Ipv4> ();

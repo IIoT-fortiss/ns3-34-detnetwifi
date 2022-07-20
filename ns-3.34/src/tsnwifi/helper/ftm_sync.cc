@@ -10,8 +10,8 @@
 #include "ns3/local-clock.h"
 #include "ns3/ftm-header.h"
 #include "ns3/pointer.h"
-#include "ftm_sync.h"
-#include "wifi-setup.h"
+#include "ns3/ftm_sync.h"
+#include "ns3/wifi-setup.h"
 
 
 using namespace ns3;
@@ -86,23 +86,41 @@ void ReceivePacket (Ptr<Socket> socket)
 {
         Ptr<Packet> packet;
         Address from;
+	Ptr<Node> node;
+	Ptr<LocalClock> clk_AP;
         Time off;
         TimestampTag timestamp;
-        while ((packet = socket->RecvFrom (from))) {
-                if (InetSocketAddress::IsMatchingType (from)) {
-                        //NS_LOG_UNCOND ("Received " << packet->GetSize () << " bytes from " <<
-                         //               InetSocketAddress::ConvertFrom (from).GetIpv4 ());
-                }
-      if (packet->FindFirstMatchingByteTag (timestamp)) {
-          Time tx = timestamp.GetTimestamp ();
-          off = timestamp.GetTimestamp () - clock0->GetLocalTime();
-          //NS_LOG_UNCOND (" received ts " << timestamp.GetTimestamp ().GetPicoSeconds() << " clock0 " << clock0->GetLocalTime().GetPicoSeconds() << " offset " << timestamp.GetTimestamp () - clock0->GetLocalTime() << " clock1 " << clock1->GetLocalTime().GetPicoSeconds());
+	
+	/* Search for the clock of AP from list of nodes */
+	for (uint32_t i = 0; i < NodeList::GetNNodes (); i++)
+	{
+		node = NodeList::GetNode (i);
+		if(socket == node->GetObject<Socket>())
+		{
+			clk_AP = node->GetObject<LocalClock>();
+		}
+	}
 
-      }}
-        Ptr<PerfectClockModelImpl> clockImpl = CreateObject<PerfectClockModelImpl> ();
+	while ((packet = socket->RecvFrom (from))) 
+	{
+		if (InetSocketAddress::IsMatchingType (from)) 
+		{
+			//NS_LOG_UNCOND ("Received " << packet->GetSize () << " bytes from " <<
+			//               InetSocketAddress::ConvertFrom (from).GetIpv4 ());
+		}
+		if (packet->FindFirstMatchingByteTag (timestamp)) 
+		{
+			Time tx = timestamp.GetTimestamp ();
+			off = timestamp.GetTimestamp () - clk_AP->GetLocalTime();
+			//NS_LOG_UNCOND (" received ts " << timestamp.GetTimestamp ().GetPicoSeconds() << " clock0 " << clock0->GetLocalTime().GetPicoSeconds() << " offset " << timestamp.GetTimestamp () - clock0->GetLocalTime() << " clock1 " << clock1->GetLocalTime().GetPicoSeconds());
+
+		}
+	}
+
+	Ptr<PerfectClockModelImpl> clockImpl = CreateObject<PerfectClockModelImpl> ();
 	/* Set the clock of AP after receiving timestamp as bytetag from switch*/
-        clockImpl->SetAttribute ("Offset", TimeValue (off));
-        clock0->SetClock (clockImpl); 
+	clockImpl->SetAttribute ("Offset", TimeValue (off));
+	clk_AP->SetClock (clockImpl);
 }
 
 void GenerateTraffic (Ptr<WifiNetDevice> ap, Ptr<WifiNetDevice> sta, Address recvAddr, FtmParams ftm_params, Ptr<LocalClock> clock_0, Ptr<LocalClock> clock_3)
