@@ -1,0 +1,6 @@
+Total sent packets= 81
+Total Received Packets =57
+Average Throughput(kbps)= 239.994
+Delay(ns)= +4.48202e+10ps
+Jitter(ns)= +4.2001e+10ps
+Packet Loss(%)= 29.6296

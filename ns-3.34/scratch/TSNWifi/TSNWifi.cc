@@ -217,7 +217,7 @@ main (int argc, char *argv[])
 	NetDeviceContainer apDevices, staDevices;
 	std::string ssid_name = "ns-3-ssid";
 	WifiSetup wifi;
-	wifi.ConfigureDevices(APNodeContainer, wifiStaNodeContainer,ssid_name);
+	wifi.ConfigureDevices(APNodeContainer, wifiStaNodeContainer,ssid_name,0,46,40);
 	apDevices = wifi.GetNetDeviceContainerAP();
 	staDevices = wifi.GetNetDeviceContainerSTA();
 
