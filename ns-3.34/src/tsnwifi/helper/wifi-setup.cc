@@ -16,8 +16,7 @@ WifiSetup::~WifiSetup () {}
 
 void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta, std::string ssid_text, int index,int channelnumber, int channelwidth)
 {
-    //NodeContainer APNodeContainer;
-	//APNodeContainer.Create(1);
+  
 	std::string dlAckSeqType {"MU-BAR"};
 
 	if (dlAckSeqType == "ACK-SU-FORMAT")
@@ -45,21 +44,21 @@ void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta, std::st
 								"ControlMode", StringValue (oss.str ()));
 	
 	WifiMacHelper mac;
-	//Ssid ssid = Ssid ("ns-3-ssid");
-	Ssid ssid = Ssid (ssid_text); //To specify different SSIDs
+	//To specify different SSIDs
+	Ssid ssid = Ssid (ssid_text); 
 	Ptr<MultiModelSpectrumChannel> spectrumChannel = CreateObject<MultiModelSpectrumChannel> ();
 	SpectrumWifiPhyHelper phy;
 	phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
 
-//Trying with propagation loss model to check if mobility works
+	//Defining Propagation loss model explicitly
 
-Ptr<FriisPropagationLossModel> lossModel
+	Ptr<FriisPropagationLossModel> lossModel
           = CreateObject<FriisPropagationLossModel> ();
 	lossModel->SetFrequency (5.180e9);
           spectrumChannel->AddPropagationLossModel (lossModel);
- Ptr<ConstantSpeedPropagationDelayModel> delayModel
+ 	Ptr<ConstantSpeedPropagationDelayModel> delayModel
             = CreateObject<ConstantSpeedPropagationDelayModel> ();
-          spectrumChannel->SetPropagationDelayModel (delayModel);
+  spectrumChannel->SetPropagationDelayModel (delayModel);
 
 
 	phy.SetChannel (spectrumChannel);
@@ -67,18 +66,18 @@ Ptr<FriisPropagationLossModel> lossModel
 	mac.SetType ("ns3::StaWifiMac", "MaxMissedBeacons", UintegerValue (10000),
 				"Ssid", SsidValue (ssid));
 
-	//phy.Set ("ChannelWidth", UintegerValue (m_channelWidth));
-	//phy.Set("ChannelNumber",UintegerValue (46));
-//if(m_frequency == 5.0)
 	
+	//Using Tuple to define channel parameters to avoid conflict
+
 	TupleValue<UintegerValue, UintegerValue, EnumValue, UintegerValue> value;
-value.Set (WifiPhy::ChannelTuple {channelnumber, channelwidth, WIFI_PHY_BAND_5GHZ,index}); //channel number,width,band
+	value.Set (WifiPhy::ChannelTuple {channelnumber, channelwidth, WIFI_PHY_BAND_5GHZ,index}); //channel number,width,band
 	
-phy.Set ("ChannelSettings", value);
+	phy.Set ("ChannelSettings", value);
 
 		
 	//else if (m_frequency == 2.4)
 		//wifi.SetStandard (WIFI_STANDARD_80211ax_2_4GHZ);
+	
 	staDevices = wifi.Install (phy, mac, sta);
 
 	// Disable A-MPDU
