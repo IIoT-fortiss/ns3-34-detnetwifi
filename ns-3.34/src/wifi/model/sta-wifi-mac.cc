@@ -429,6 +429,7 @@ StaWifiMac::Enqueue (Ptr<Packet> packet, Mac48Address to)
   if (!IsAssociated ())
     {
       NotifyTxDrop (packet);
+NS_LOG_FUNCTION("Packet dropped.");
       TryToEnsureAssociated ();
       return;
     }
@@ -497,6 +498,9 @@ StaWifiMac::Receive (Ptr<WifiMacQueueItem> mpdu)
 {
   NS_LOG_FUNCTION (this << *mpdu);
   const WifiMacHeader* hdr = &mpdu->GetHeader ();
+        if (hdr->GetAddr1 () == Mac48Address::GetBroadcast ())
+         NS_LOG_FUNCTION("Beacon received before checking from: " << hdr->GetAddr2 () <<" to: "<<GetAddress ());
+
   Ptr<const Packet> packet = mpdu->GetPacket ();
   NS_ASSERT (!hdr->IsCtl ());
   if (hdr->GetAddr3 () == GetAddress ())
@@ -507,7 +511,7 @@ StaWifiMac::Receive (Ptr<WifiMacQueueItem> mpdu)
   else if (hdr->GetAddr1 () != GetAddress ()
            && !hdr->GetAddr1 ().IsGroup ())
     {
-      NS_LOG_LOGIC ("packet is not for us");
+      NS_LOG_FUNCTION("packet is not for us");
       NotifyRxDrop (packet);
       return;
     }
@@ -560,7 +564,7 @@ StaWifiMac::Receive (Ptr<WifiMacQueueItem> mpdu)
     }
   else if (hdr->IsBeacon ())
     {
-      NS_LOG_DEBUG ("Beacon received");
+      NS_LOG_LOGIC ("Beacon received from: " << hdr->GetAddr2 () );
       MgtBeaconHeader beacon;
       Ptr<Packet> copy = packet->Copy ();
       copy->RemoveHeader (beacon);
@@ -570,8 +574,14 @@ StaWifiMac::Receive (Ptr<WifiMacQueueItem> mpdu)
       if (GetSsid ().IsBroadcast ()
           || beacon.GetSsid ().IsEqual (GetSsid ()))
         {
-          NS_LOG_LOGIC ("Beacon is for our SSID");
+          NS_LOG_LOGIC("Beacon is for our SSID"<<GetSsid ());
           goodBeacon = true;
+        }
+
+ if (!beacon.GetSsid ().IsEqual (GetSsid ()))
+        {
+          NS_LOG_LOGIC("Beacon is from other our SSID");
+          goodBeacon = false;
         }
       SupportedRates rates = beacon.GetSupportedRates ();
       bool bssMembershipSelectorMatch = false;

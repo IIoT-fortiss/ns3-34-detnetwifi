@@ -248,7 +248,7 @@ PhyEntity::GetDurationUpToField (WifiPpduField field, const WifiTxVector& txVect
 
 PhyEntity::SnrPer
 PhyEntity::GetPhyHeaderSnrPer (WifiPpduField field, Ptr<Event> event) const
-{
+{ //NS_LOG_UNCOND("\nPhyEntity::GetPhyHeaderSnrPer");
   uint16_t measurementChannelWidth = GetMeasurementChannelWidth (event->GetPpdu ());
   return m_wifiPhy->m_interference.CalculatePhyHeaderSnrPer (event, measurementChannelWidth, m_wifiPhy->GetPrimaryBand (measurementChannelWidth),
                                                              field);
@@ -726,7 +726,7 @@ PhyEntity::GetReceptionStatus (Ptr<const WifiPsdu> psdu, Ptr<Event> event, uint1
 
 std::pair<uint16_t, WifiSpectrumBand>
 PhyEntity::GetChannelWidthAndBand (const WifiTxVector& txVector, uint16_t /* staId */) const
-{
+{//NS_LOG_UNCOND("\nPhyEntity::GetChannelWidthAndBand");
   uint16_t channelWidth = GetRxChannelWidth (txVector);
   return std::make_pair (channelWidth, m_wifiPhy->GetPrimaryBand (channelWidth));
 }
@@ -805,7 +805,7 @@ PhyEntity::StartPreambleDetectionPeriod (Ptr<Event> event)
 
 void
 PhyEntity::EndPreambleDetectionPeriod (Ptr<Event> event)
-{
+{ //NS_LOG_UNCOND("\nPhyEntity::EndPreambleDetectionPeriod");
   NS_LOG_FUNCTION (this << *event);
   NS_ASSERT (!m_wifiPhy->IsStateRx ());
   NS_ASSERT (m_wifiPhy->m_endPhyRxEvent.IsExpired ()); //since end of preamble reception is scheduled by this method upon success
@@ -933,6 +933,12 @@ PhyEntity::CancelAllEvents (void)
       endRxPayloadEvent.Cancel ();
     }
   m_endRxPayloadEvents.clear ();
+
+  for (auto & endMpduEvent : m_endOfMpduEvents)
+    {
+      endMpduEvent.Cancel ();
+    }
+  m_endOfMpduEvents.clear ();
 }
 
 bool
@@ -1005,7 +1011,7 @@ PhyEntity::GetRandomValue (void) const
 
 double
 PhyEntity::GetRxPowerWForPpdu (Ptr<Event> event) const
-{
+{//NS_LOG_UNCOND("\nPhyEntity::GetRxPowerWForPpdu");
   return event->GetRxPowerW (m_wifiPhy->GetPrimaryBand (GetMeasurementChannelWidth (event->GetPpdu ())));
 }
 

@@ -24,7 +24,7 @@
 #include "ns3/object.h"
 #include "ns3/wifi-phy.h"
 #include "ns3/packet.h"
-#include "ns3/ftm-session.h"
+#include "ftm-session.h"
 #include "ns3/wifi-mac-header.h"
 #include "ns3/qos-txop.h"
 #include "ns3/ftm-header.h"
