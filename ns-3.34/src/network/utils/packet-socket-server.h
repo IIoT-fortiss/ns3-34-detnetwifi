@@ -61,6 +61,7 @@ public:
    * \param addr local address
    */
   void SetLocal (PacketSocketAddress addr);
+  Ptr<Packet> GetPkt();
 
 protected:
   virtual void DoDispose (void);
@@ -75,7 +76,7 @@ private:
    * \param socket the receiving socket
    */
   void HandleRead (Ptr<Socket> socket);
-
+  Ptr<Packet>m_ps;     
   uint32_t m_pktRx;    //!< The number of received packets
   uint32_t m_bytesRx;  //!< Total bytes received
 
