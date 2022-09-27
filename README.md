@@ -127,6 +127,18 @@ OR
 
 ./waf --run iperf-example
 
+## 4. Installation with configure and build commands 
+
+Alternatively, you can perform installation using configure and build commands.
+As per latest update to the code, you need to use following steps for installation:
+
+- Clone the git repository
+- Move to ns-3.34 folder
+- Type        ./waf configure --cxx-standard=-std=c++17 in command window
+- Then,  type ./waf build 
+- It is recommended to update the g++ compiler version to 8 or above before installation
+
+
 
 ## OPTIONAL Install the iPerf version provided in the repo
 
