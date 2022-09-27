@@ -601,7 +601,7 @@ main (int argc, char *argv[])
         positionAllocstaw3->Add (Vector (35, 0.0, 0.0)); //Position of W3, close to AP1
         mobility.SetPositionAllocator (positionAllocstaw3);
         mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-        mobility.Install (wifi1StaNodeContainer.Get(1));
+        mobility.Install (wifi1StaNodeContainer.Get(0));
 
         Ptr<ListPositionAllocator> positionAllocstaw1 = CreateObject<ListPositionAllocator> ();
         positionAllocstaw1->Add (Vector (75, 0.0, 0.0)); //Position of W1, close to AP2
@@ -613,7 +613,7 @@ main (int argc, char *argv[])
         positionAllocstaw2->Add (Vector (45, 0.0, 0.0)); //Position of W2, betweeen the two APs
         mobility.SetPositionAllocator (positionAllocstaw2);
         mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-        mobility.Install (wifi1StaNodeContainer.Get(0));
+        mobility.Install (wifi1StaNodeContainer.Get(1));
 
 
 
