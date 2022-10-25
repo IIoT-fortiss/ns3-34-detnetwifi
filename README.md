@@ -6,15 +6,15 @@ The framework holds the following components:
 
 * Modelling of TSN endpoints and TSN enabled switches interconnected to TSN WLAN regions. Multiple TSN end-points interconnected to 2 TSN-enabled switches; a switch interconnects to a TSN WLAN region. See TSNWiFi example. On the wired part, integrates a Time-aware Shaper based on the [code of Krummacker et al](https://www.researchgate.net/profile/Dennis-Krummacker/publication/348431501_TSN_Simulation_Time-Aware_Shaper_implemented_in_ns-3/links/5ffec2c0299bf140888ff7cd/TSN-Simulation-Time-Aware-Shaper-implemented-in-ns-3.pdf).
 
-* TWT-based time-aware scheduling as described in (https://www.researchgate.net/publication/357658083_A_Proposal_for_Time-Aware_Scheduling_in_Wireless_Industrial_IoT_Environments_Video_httpswwwyoutubecomwatchvJ2Hy3X61ts8listPLXX_mIW-3A8tfbDpcMOQWqWyZ7qqG-Ehb).
+* TWT-based time-aware scheduling as described in ([Documentation, Proposal for Time Aware Scheduling](https://git.fortiss.org/iiot/detnetwifi-ns3/-/blob/main/Documentation/IEEENOMS_TSNWiFi_Schneider_Sofia_Kovatsch.pdf)). See also the  [Youtube video](https://www.youtube.com/watch?v=J2Hy3X61ts8)
 
 * Timing Model providing support for Clocks per node. This block provides individual node clocks, to model synchronisation aspects. On the wired region, each node can therefore synchronise its own local clock to the IEEE 1588 Grandmaster clock residing on one of the switches. Each of the wireless nodes also contains a local clock.
 
-* Fine Time Measurement protocol based synchronisation. The framework holds the FTM-PTP synchronisation proposal developed in the context of the fortiss project TSNWiFi. The FTM code (synchronisation) has been adapted from the TU Berlin FTM code for localization, available here: https://github.com/tkn-tub/wifi-ftm-ns3. 
+* Fine Time Measurement protocol based synchronisation, as  [Documentation, Fine time Measurement protocol based synchronization](https://git.fortiss.org/iiot/detnetwifi-ns3/-/blob/main/Documentation/TSNWiFi_TimeSync-7.pdf). The framework holds the FTM-PTP synchronisation proposal developed in the context of the fortiss project TSNWiFi. The FTM code (synchronisation) has been adapted from the TU Berlin FTM code for localization, available here: https://github.com/tkn-tub/wifi-ftm-ns3. 
 
 * Examples: TSNWiFi.cc holds an example with 1 TSN wired region interconnected to 1 WTSN region. DetNetWiFi.cc holds an example for OBSS WTSN regions.
 
-* Documentation. Tutorial on the framework; scientific publications, etc.
+* [Documentation](./Documentation). Tutorials on the framework; scientific publications, etc.
 
 
 
