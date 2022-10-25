@@ -1,3 +1,13 @@
+/**
+ * Copyright (C) 2021, 2022 fortiss GmbH
+ * @author Chitiphat Chongaraemsang, fortiss GmbH
+* This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation;
+ *
+ * Sets Ethernet priorities per node
+ */
+
 #include "ns3/Sta-priority.h"
 
 #include "ns3/tsn-module.h"
