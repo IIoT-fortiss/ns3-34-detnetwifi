@@ -1,9 +1,12 @@
 /**
- * Copyright (C) fortiss GmbH
- * @author Chitiphat
- * @author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
+ * Copyright (C) fortiss GmbH 2022
+  *@author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
  * @author Ahmed Hasan Ansari 
- * Detnetwifi Scenario 1.
+ * version 1.0
+ * Provides a scenario for two overlapping BSSs, i.e., 2 APs sharing the same primary channel
+ * Scenario has been used to explore multi-AP coordination approaches
+ * File includes our proposed modelling for a multi-AP Co-OFDMA probabilistic approach, where x APs (currently 2)
+ * share a channel based on probabilities, in an attempt to optimize shared resources across overlapping areas
  */
 
 #include "ns3/core-module.h"
@@ -66,28 +69,6 @@
 
 #define NUMBER_OF_SCHEDULE_ENTRYS 100
 
-//	Wifi 			      			LAN 
-//	    n3 ----\				        	/--- n4
-//	    n2 ----- AP1 ---- |Switch0| ---- |Switch1| ------ n5
-//	    		  		 	        	\--- n6
-//	     n1-----AP2 ------/      
-
-/**
- * For now 5.3->UDP->1.3 and 5.2->Video->1.2
-*/
-
-/**
- * Switches and STA TWT cycle
- * 
- * 				  T=0															T=100ms
- * TAS on Switches |---Prio 5---|-----All closed----|------------Prio 0----------|
- * 							   20ms				  50ms
- * W1			   |------------Resume--------------|-----------Suspend----------|
- * 												  50ms
- * W2			   |------------Suspend-------------|-----------Resume-----------|
- * 											  	  50ms
-*/
-
 using namespace ns3;
 
 NS_LOG_COMPONENT_DEFINE ("DetNetWifi_Scenario1");
@@ -104,14 +85,17 @@ Time callbackfunc(){
   return Simulator::Now();
 }
 
-// For setting up multiple UDP flows
+/**********************************************************************************************************
+ * Sending traffic
+ * UDPFlows is an ns-3 application to send UDP flows in parallel
+ **********************************************************************************************************/
 
 void UDPFlows(Ipv4InterfaceContainer& server,NodeContainer& client){
 
 	UdpClientHelper client1 (server.GetAddress(0), 9);
-  client1.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
-  client1.SetAttribute ("Interval", TimeValue (Time ("1"))); //packets/s
-  client1.SetAttribute ("PacketSize", UintegerValue (30));
+  client1.SetAttribute ("MaxPackets", UintegerValue (4294967295u)); //total number of packets
+  client1.SetAttribute ("Interval", TimeValue (Time ("1"))); //packet interarrival time
+  client1.SetAttribute ("PacketSize", UintegerValue (30)); //packet size in bytes
   ApplicationContainer clientApp1 = client1.Install (client.Get(0));
   clientApp1.Start (Seconds (2));
   clientApp1.Stop (Seconds (200 + 1));
@@ -119,19 +103,25 @@ void UDPFlows(Ipv4InterfaceContainer& server,NodeContainer& client){
 
 }
 
+/**
+ * Definition of APs
+ */
+
 	WifiSetup *WAP1;
 	WifiSetup *WAP2;
 	Ptr<WifiNetDevice> wnd;
 	Ptr<WifiNetDevice> wnd2;
 
-// ======================================================================
-// Create Ad-Hoc connection between APs
-// ----------------------------------------------------------------------
 
 
+
+/**
+ * For the coordination of resources, the communication between APs is performed via the MAC Layer.
+ * For this, we model an Ad-Hoc network with all APs
+ */
 NetDeviceContainer AdHocNet(NodeContainer& Ap1,NodeContainer& Ap2){
 
-	//std::string phyMode ("DsssRate1Mbps");
+   //std::string phyMode ("DsssRate1Mbps");
   //double rss = -80;  // -dBm
   uint32_t packetSize = 1000; // bytes
   uint32_t numPackets = 10;
@@ -144,6 +134,8 @@ NetDeviceContainer AdHocNet(NodeContainer& Ap1,NodeContainer& Ap2){
   cmd.AddValue ("numPackets", "number of packets generated", numPackets);
   cmd.AddValue ("interval", "interval (seconds) between packets", interval);
   cmd.AddValue ("verbose", "turn on all WifiNetDevice log components", verbose);
+
+  /* TODO: commands are currently statically set; for the next version they can be passed via the command line */
   //cmd.Parse (argc, argv);
   // Convert to time object
   Time interPacketInterval = Seconds (interval);
@@ -159,11 +151,11 @@ NetDeviceContainer AdHocNet(NodeContainer& Ap1,NodeContainer& Ap2){
   c.Add(Ap1);
   c.Add(Ap2);
  
-  // The below set of helpers will help us to put together the wifi NICs we want
+  // Define the channel settings, including propagation model, frequency, bandwidth, etc.
   WifiHelper wifi;
   if (verbose)
     {
-      wifi.EnableLogComponents ();  // Turn on all Wifi logging
+      wifi.EnableLogComponents ();  // Turn on Wifi logging
     }
   wifi.SetStandard (WIFI_STANDARD_80211ax_5GHZ);
 
@@ -195,28 +187,26 @@ NetDeviceContainer AdHocNet(NodeContainer& Ap1,NodeContainer& Ap2){
 
 
 
-	// Set it to adhoc mode
+	// Activate Ad-Hoc mode
 	wifiMac.SetType ("ns3::AdhocWifiMac");
 	NetDeviceContainer devices = wifi.Install (phy, wifiMac, c);
-
-
-
 
 	return devices;
 
 }
 
+/******************************************************************************************************
+* The next functions handle the implementation of the co-OFDMA probabilistic approach
+* 
+****************************************************************************************************/
 
-// ======================================================================
-// Functions dealing with AP-AP communication
-// ----------------------------------------------------------------------
-
-
-// Receiver function
+/**
+* RECEIVER function: SetChanWidth handles the reception by an AP of a frame (model for an Action Frame based on raw sockets) used to 
+* coordinate the share resources. It then changes the channel frequency in accordance with the received parameters
+*/
 
 void SetChanWidth(Ptr<PacketSocketServer>& server)
 {
-
 
 	Ptr<Packet> recv = server->GetPkt();
 	MyHeader destinationHeader;
@@ -259,12 +249,14 @@ void SetChanWidth(Ptr<PacketSocketServer>& server)
 
 }
 
-
-
 }
 
 
-// Sender function
+/**
+* SENDER function: On the initiating AP, SimValSetup is used to probabilistically select when to change channel parameters
+* If the selected value is larger than a threshould then an adaptation to the channel is immediately done, and a message to neighboring
+* APs is sent.
+*/
 
 void SimValSetup(NodeContainer& AP1NodeContainer,NodeContainer& AP2NodeContainer,NetDeviceContainer& ad_hoc)
 {
@@ -281,6 +273,8 @@ void SimValSetup(NodeContainer& AP1NodeContainer,NodeContainer& AP2NodeContainer
 	randpara = x->GetValue ();
 	NS_LOG_UNCOND("Random value "<<randpara);
  
+ // TODO: explore dynamic thresholds
+ // TODO: allow the threshold value to be set via arguments on the command line.
 	float thresh= 0.5;
 	float result = float(randpara)/float(100);
 
@@ -297,8 +291,6 @@ void SimValSetup(NodeContainer& AP1NodeContainer,NodeContainer& AP2NodeContainer
              StringValue ("{36, 20, BAND_5GHZ, 0}"));
 	Config::Set ("/NodeList/8/DeviceList/*/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
              StringValue ("{36, 20, BAND_5GHZ, 0}"));
-
-
 
 	Ptr<WifiPhy> wp1 = wnd->GetPhy ();
 	NS_LOG_UNCOND("\n Channel freq of AP1 is currently =" << wp1->GetFrequency()<<"and channelWidth = "<< wp1->GetChannelWidth());
@@ -317,13 +309,13 @@ void SimValSetup(NodeContainer& AP1NodeContainer,NodeContainer& AP2NodeContainer
 	Ptr<WifiPhy> wp1 = wnd->GetPhy ();
 	NS_LOG_UNCOND("\n Channel freq of AP1 is currently =" << wp1->GetFrequency()<<"and channelWidth = "<< wp1->GetChannelWidth());
 
-
 }
 
-// MyHeader classed is used to create the custom header
-// This header contains the random number generated above
 
-
+/**
+* Creates a custom header for the frame to be sent via raw sockets from the initiating AP to the receiving AP
+* Header carries the random value randpara
+*/
 	MyHeader test;
 	MyHeader test2;
 	Ptr<Packet> p = Create<Packet> (10);
@@ -352,21 +344,30 @@ void SimValSetup(NodeContainer& AP1NodeContainer,NodeContainer& AP2NodeContainer
 	AP1NodeContainer.Get (0)->AddApplication (client);
 	AP2NodeContainer.Get (0)->AddApplication (server);
 
-	// Sends frame/packet every 10 seconds
+	// Sends frame/packet every 10 seconds - worst case scenario, similar to Beacon interval
+	// TODO: explore other intervals
 	Simulator::Schedule ( Seconds (10), &SimValSetup, AP1NodeContainer, AP2NodeContainer,ad_hoc);
 	Simulator::Schedule ( Seconds (0.02), &SetChanWidth, server);
 }
 
 
+/***********************************************************************************************
+* core of the simulation
+***/
+
 int 
 main (int argc, char *argv[])
 {
 
+/*
+* The topology is currently set in a static way, based on the TSNWiFi example
+* it currently considers 2 APs, 3 wireless stations (STAs) where 1 is on an overlapping region
+***/
 
 	int simulationTime = 200;
 	bool verbose = true;
-	uint32_t nWifi = 3;	// Wireless stations
-	uint32_t nWire = 3; // Wired stations
+	uint32_t nWifi = 3;	// Wireless endpoint nodes
+	uint32_t nWire = 3; // Wired endpoint nodes
 	uint32_t nSwitch = 2; // Switches
 	uint32_t nAP = 2; // APs
 	int mcs {9};
@@ -379,10 +380,10 @@ main (int argc, char *argv[])
 	nWire = nWire == 0 ? 3 : nWire;
 	int trafficNo = 1;
 	CommandLine cmd;
-	cmd.AddValue("nWire", "Number of Sta nodes", nWire);
-	cmd.AddValue("nWifi", "Number of Wifi nodes", nWifi);
-	cmd.AddValue("nSwitch", "Number of Switch", nSwitch);
-	cmd.AddValue("nAP", "Number of Access Point", nAP);
+	cmd.AddValue("nWire", "Number of wired nodes", nWire);
+	cmd.AddValue("nWifi", "Number of wireless STAs", nWifi);
+	cmd.AddValue("nSwitch", "Number of Switches", nSwitch);
+	cmd.AddValue("nAP", "Number of Access Points", nAP);
 	cmd.AddValue("verbose", "Tell echo applications to log if true", verbose);
 	cmd.AddValue ("mcs", "if set, limit testing to a specific MCS (0-11)", mcs);
 	cmd.AddValue ("dlAckType", "Ack sequence type for DL OFDMA (NO-OFDMA, ACK-SU-FORMAT, MU-BAR, AGGR-MU-BAR)",
