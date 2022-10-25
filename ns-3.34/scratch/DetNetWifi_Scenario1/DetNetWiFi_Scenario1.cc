@@ -2,7 +2,7 @@
  * Copyright (C) fortiss GmbH
  * @author Chitiphat
  * @author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
- * @author Ahmed
+ * @author Ahmed Hasan Ansari 
  * Detnetwifi Scenario 1.
  */
 
@@ -61,6 +61,8 @@
 #include "ns3/packet-socket-server.h"
 #include "ns3/packet-socket-client.h"
 #include "ns3/packet-socket-helper.h"
+#include "ns3/packet-socket-address.h"
+#include "myheader.h"
 
 #define NUMBER_OF_SCHEDULE_ENTRYS 100
 
@@ -102,18 +104,271 @@ Time callbackfunc(){
   return Simulator::Now();
 }
 
+// For setting up multiple UDP flows
+
+void UDPFlows(Ipv4InterfaceContainer& server,NodeContainer& client){
+
+	UdpClientHelper client1 (server.GetAddress(0), 9);
+  client1.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
+  client1.SetAttribute ("Interval", TimeValue (Time ("1"))); //packets/s
+  client1.SetAttribute ("PacketSize", UintegerValue (30));
+  ApplicationContainer clientApp1 = client1.Install (client.Get(0));
+  clientApp1.Start (Seconds (2));
+  clientApp1.Stop (Seconds (200 + 1));
+                    NS_LOG_UNCOND("\nUDP client ");
+
+}
+
+	WifiSetup *WAP1;
+	WifiSetup *WAP2;
+	Ptr<WifiNetDevice> wnd;
+	Ptr<WifiNetDevice> wnd2;
+
+// ======================================================================
+// Create Ad-Hoc connection between APs
+// ----------------------------------------------------------------------
+
+
+NetDeviceContainer AdHocNet(NodeContainer& Ap1,NodeContainer& Ap2){
+
+	//std::string phyMode ("DsssRate1Mbps");
+  //double rss = -80;  // -dBm
+  uint32_t packetSize = 1000; // bytes
+  uint32_t numPackets = 10;
+  double interval = 1.0; // seconds
+  bool verbose = false;
+ 
+  CommandLine cmd (__FILE__);
+
+  cmd.AddValue ("packetSize", "size of application packet sent", packetSize);
+  cmd.AddValue ("numPackets", "number of packets generated", numPackets);
+  cmd.AddValue ("interval", "interval (seconds) between packets", interval);
+  cmd.AddValue ("verbose", "turn on all WifiNetDevice log components", verbose);
+  //cmd.Parse (argc, argv);
+  // Convert to time object
+  Time interPacketInterval = Seconds (interval);
+ 
+  // Fix non-unicast data rate to be the same as that of unicast
+  //Config::SetDefault ("ns3::WifiRemoteStationManager::NonUnicastMode",
+    //                  StringValue (phyMode));
+
+  Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
+						EnumValue (WifiAcknowledgment::DL_MU_TF_MU_BAR));
+ 
+  NodeContainer c;
+  c.Add(Ap1);
+  c.Add(Ap2);
+ 
+  // The below set of helpers will help us to put together the wifi NICs we want
+  WifiHelper wifi;
+  if (verbose)
+    {
+      wifi.EnableLogComponents ();  // Turn on all Wifi logging
+    }
+  wifi.SetStandard (WIFI_STANDARD_80211ax_5GHZ);
+
+ 	Ptr<MultiModelSpectrumChannel> spectrumChannel = CreateObject<MultiModelSpectrumChannel> ();
+
+ 	Ptr<FriisPropagationLossModel> lossModel
+          = CreateObject<FriisPropagationLossModel> ();
+	lossModel->SetFrequency (5.180e9);
+          spectrumChannel->AddPropagationLossModel (lossModel);
+ 	Ptr<ConstantSpeedPropagationDelayModel> delayModel
+            = CreateObject<ConstantSpeedPropagationDelayModel> ();
+          spectrumChannel->SetPropagationDelayModel (delayModel);
+
+	SpectrumWifiPhyHelper phy;
+	phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
+	phy.SetChannel (spectrumChannel);
+  
+	//Set channel physical parameters through new attribute system
+
+	TupleValue<UintegerValue, UintegerValue, EnumValue, UintegerValue> value;
+	value.Set (WifiPhy::ChannelTuple {48, 20, WIFI_PHY_BAND_5GHZ, 0});
+	phy.Set ("ChannelSettings", value);
+	WifiMacHelper wifiMac;
+	int m_mcs = 9;
+  std::ostringstream oss;	
+	oss << "HeMcs" << m_mcs;
+	wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager","DataMode", StringValue (oss.str ()),
+							"ControlMode", StringValue (oss.str ()));
+
+
+
+	// Set it to adhoc mode
+	wifiMac.SetType ("ns3::AdhocWifiMac");
+	NetDeviceContainer devices = wifi.Install (phy, wifiMac, c);
+
+
+
+
+	return devices;
+
+}
+
+
+// ======================================================================
+// Functions dealing with AP-AP communication
+// ----------------------------------------------------------------------
+
+
+// Receiver function
+
+void SetChanWidth(Ptr<PacketSocketServer>& server)
+{
+
+
+	Ptr<Packet> recv = server->GetPkt();
+	MyHeader destinationHeader;
+	recv->RemoveHeader (destinationHeader);
+	int randpara = destinationHeader.GetData();
+	NS_LOG_UNCOND("Value sent and received= "<<randpara);
+	NS_LOG_UNCOND("Time is sentrx: "<<Simulator::Now().GetSeconds());
+
+ 
+	float thresh= 0.5;
+	float result = float(randpara)/float(100);
+
+	if (result >= thresh){	
+
+	// Modifying channel width and number through attribute system
+	// Both AP and station parameters need to be changed
+
+	// Node 6, device 1 (AP2)		
+	Config::Set ("/NodeList/6/DeviceList/1/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{40, 20, BAND_5GHZ, 0}"));
+
+	// Node 9, device 0 (WS1)
+	Config::Set ("/NodeList/9/DeviceList/0/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{40, 20, BAND_5GHZ, 0}"));
+	Ptr<WifiPhy> wp2 = wnd2->GetPhy ();
+	NS_LOG_UNCOND("\n Channel freq of AP2 is currently =" << wp2->GetFrequency()<<"and channelWidth = "<< wp2->GetChannelWidth());
+
+}
+
+	else if (result < thresh){
+
+	
+	Config::Set ("/NodeList/6/DeviceList/1/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{38, 40, BAND_5GHZ, 0}"));
+
+	Config::Set ("/NodeList/9/DeviceList/0/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{38, 40, BAND_5GHZ, 0}"));
+	Ptr<WifiPhy> wp2 = wnd2->GetPhy ();
+	NS_LOG_UNCOND("\n Channel freq of AP2 is currently =" << wp2->GetFrequency()<<"and channelWidth = "<< wp2->GetChannelWidth());
+
+}
+
+
+
+}
+
+
+// Sender function
+
+void SimValSetup(NodeContainer& AP1NodeContainer,NodeContainer& AP2NodeContainer,NetDeviceContainer& ad_hoc)
+{
+
+	// Generating random number
+
+	RngSeedManager::SetSeed (6);
+	int randpara;
+	int min = 1;
+	int max = 100;
+	Ptr<UniformRandomVariable> x = CreateObject<UniformRandomVariable> ();
+	x->SetAttribute ("Min", DoubleValue (min));
+	x->SetAttribute ("Max", DoubleValue (max));
+	randpara = x->GetValue ();
+	NS_LOG_UNCOND("Random value "<<randpara);
+ 
+	float thresh= 0.5;
+	float result = float(randpara)/float(100);
+
+	if (result >= thresh){
+	// Modifying channel width and number through attribute system
+	// Both AP and station parameters need to be changed
+	
+	// Node 5, device 1 (AP1)
+	// Node 7, device 0 (WS3)
+	// Node 8, device 0 (WS2)	
+	Config::Set ("/NodeList/5/DeviceList/1/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{36, 20, BAND_5GHZ, 0}"));
+	Config::Set ("/NodeList/7/DeviceList/*/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{36, 20, BAND_5GHZ, 0}"));
+	Config::Set ("/NodeList/8/DeviceList/*/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{36, 20, BAND_5GHZ, 0}"));
+
+
+
+	Ptr<WifiPhy> wp1 = wnd->GetPhy ();
+	NS_LOG_UNCOND("\n Channel freq of AP1 is currently =" << wp1->GetFrequency()<<"and channelWidth = "<< wp1->GetChannelWidth());
+
+}
+
+	else if (result < thresh){
+
+	Config::Set ("/NodeList/5/DeviceList/1/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{38, 40, BAND_5GHZ, 0}"));
+	Config::Set ("/NodeList/7/DeviceList/*/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+            StringValue ("{38, 40, BAND_5GHZ, 0}"));
+	Config::Set ("/NodeList/8/DeviceList/*/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/ChannelSettings",
+             StringValue ("{38, 40, BAND_5GHZ, 0}"));
+
+	Ptr<WifiPhy> wp1 = wnd->GetPhy ();
+	NS_LOG_UNCOND("\n Channel freq of AP1 is currently =" << wp1->GetFrequency()<<"and channelWidth = "<< wp1->GetChannelWidth());
+
+
+}
+
+// MyHeader classed is used to create the custom header
+// This header contains the random number generated above
+
+
+	MyHeader test;
+	MyHeader test2;
+	Ptr<Packet> p = Create<Packet> (10);
+	test.SetData(randpara);
+	p->AddHeader (test);
+	NS_LOG_UNCOND("Size of packet with header "<<p->GetSize());
+
+	// Creating raw sockets
+	PacketSocketAddress socketAddr;
+	socketAddr.SetSingleDevice (ad_hoc.Get (0)->GetIfIndex ());
+	socketAddr.SetPhysicalAddress (ad_hoc.Get (1)->GetAddress ());
+	// Arbitrary protocol type.
+	// Note: PacketSocket doesn't have any L4 multiplexing or demultiplexing
+	// The only mux/demux is based on the protocol field
+	socketAddr.SetProtocol (1);
+
+	Ptr<PacketSocketClient> client = CreateObject<PacketSocketClient> ();
+	client->SetRemote (socketAddr);
+	client->SetPacket(p);
+ 
+
+	Ptr<PacketSocketServer> server = CreateObject<PacketSocketServer> ();
+	server->SetLocal (socketAddr);
+  
+
+	AP1NodeContainer.Get (0)->AddApplication (client);
+	AP2NodeContainer.Get (0)->AddApplication (server);
+
+	// Sends frame/packet every 10 seconds
+	Simulator::Schedule ( Seconds (10), &SimValSetup, AP1NodeContainer, AP2NodeContainer,ad_hoc);
+	Simulator::Schedule ( Seconds (0.02), &SetChanWidth, server);
+}
+
+
 int 
 main (int argc, char *argv[])
 {
 
 
-	int simulationTime = 20;
-
+	int simulationTime = 200;
 	bool verbose = true;
-	uint32_t nWifi = 3;// Adding 3 nodes
-	uint32_t nWire = 3;
-	uint32_t nSwitch = 2;
-	uint32_t nAP = 2;///Adding AP
+	uint32_t nWifi = 3;	// Wireless stations
+	uint32_t nWire = 3; // Wired stations
+	uint32_t nSwitch = 2; // Switches
+	uint32_t nAP = 2; // APs
 	int mcs {9};
 	std::string dlAckSeqType {"MU-BAR"};
 	//double frequency {5}; //whether 2.4, 5 or 6 GHz
@@ -121,7 +376,6 @@ main (int argc, char *argv[])
 	int channelWidth = 40;
 	int gi = 800;
 	bool useExtendedBlockAck {false};
-
 	nWire = nWire == 0 ? 3 : nWire;
 	int trafficNo = 1;
 	CommandLine cmd;
@@ -143,16 +397,16 @@ main (int argc, char *argv[])
 	if (verbose) {
 		
 		LogComponentEnable("UdpL4Protocol", LOG_LEVEL_ALL);
-		LogComponentEnable("UdpSocketImpl", LOG_LEVEL_ALL);
-		LogComponentEnable("UdpClient", LOG_LEVEL_ALL);
-		LogComponentEnable("UdpServer", LOG_LEVEL_ALL);
+		//LogComponentEnable("UdpSocketImpl", LOG_LEVEL_ALL);
+		//LogComponentEnable("UdpClient", LOG_LEVEL_ALL);
+		//LogComponentEnable("UdpServer", LOG_LEVEL_ALL);
 		LogComponentEnable("LocalClock", LOG_LEVEL_ALL);
 		LogComponentEnable("ClockModel", LOG_LEVEL_ALL);
 		LogComponentEnable("PerfectClockModelImpl", LOG_LEVEL_ALL);
 		LogComponentEnable("LocalTimeSimulatorImpl", LOG_LEVEL_ALL);	
 		
-		LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
-		LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);	
+		//LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
+		//LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);	
 	}
 	GlobalValue::Bind ("ChecksumEnabled", BooleanValue (true));
 	Time sendPeriod,scheduleDuration,simulationDuration;
@@ -176,7 +430,7 @@ main (int argc, char *argv[])
 	AP1NodeContainer.Create(1);//AP1
 	AP2NodeContainer.Create(1);//AP2
 	NodeContainer wifi1StaNodeContainer,wifi2StaNodeContainer;
-  	wifi1StaNodeContainer.Create (2);
+  wifi1StaNodeContainer.Create (2);
 	wifi2StaNodeContainer.Create (1);
 
 	
@@ -227,6 +481,7 @@ main (int argc, char *argv[])
 	// ======================================================================
 	// Installing local clock
 	// ----------------------------------------------------------------------
+
 	GlobalValue::Bind ("SimulatorImplementationType", StringValue ("ns3::LocalTimeSimulatorImpl"));
 	NodeContainer AllNodeContainer =NodeContainer(wireStaNodeContainer,wifi2StaNodeContainer);
 	
@@ -320,8 +575,8 @@ main (int argc, char *argv[])
 
 
 	// ======================================================================
-        // Adding mobility to APs and nodes
-        // ----------------------------------------------------------------------
+  // Adding mobility to APs and nodes
+  // ----------------------------------------------------------------------
         MobilityHelper mobility;
         //int dw3,dw2,dw1;
 
@@ -330,12 +585,12 @@ main (int argc, char *argv[])
         //dw1 = 90; //distance of w1 from AP1;
 
         Ptr<ListPositionAllocator> positionAllocAP1 = CreateObject<ListPositionAllocator> ();
-        positionAllocAP1->Add (Vector (0, 0, 0)); //Position of AP1 (at 40,0,0)
+        positionAllocAP1->Add (Vector (40, 0, 0)); //Position of AP1 (at 40,0,0)
         mobility.SetPositionAllocator (positionAllocAP1);
         mobility.Install(AP1NodeContainer);
 
         Ptr<ListPositionAllocator> positionAllocAP2 = CreateObject<ListPositionAllocator> ();
-        positionAllocAP2->Add (Vector (5, 0, 0));//Position of AP2 20m from AP1
+        positionAllocAP2->Add (Vector (80, 0, 0));//Position of AP2 20m from AP1
         mobility.SetPositionAllocator (positionAllocAP2);
         mobility.Install(AP2NodeContainer);
         //int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1));
@@ -343,22 +598,22 @@ main (int argc, char *argv[])
 
 
         Ptr<ListPositionAllocator> positionAllocstaw3 = CreateObject<ListPositionAllocator> ();
-        positionAllocstaw3->Add (Vector (25, 0.0, 0.0)); //Position of W3, close to AP1
+        positionAllocstaw3->Add (Vector (35, 0.0, 0.0)); //Position of W3, close to AP1
         mobility.SetPositionAllocator (positionAllocstaw3);
         mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-        mobility.Install (wifi1StaNodeContainer.Get(1));
+        mobility.Install (wifi1StaNodeContainer.Get(0));
 
         Ptr<ListPositionAllocator> positionAllocstaw1 = CreateObject<ListPositionAllocator> ();
-        positionAllocstaw1->Add (Vector (17, 0.0, 0.0)); //Position of W1, close to AP2
+        positionAllocstaw1->Add (Vector (75, 0.0, 0.0)); //Position of W1, close to AP2
         mobility.SetPositionAllocator (positionAllocstaw1);
         mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
         mobility.Install (wifi2StaNodeContainer);
 
         Ptr<ListPositionAllocator> positionAllocstaw2 = CreateObject<ListPositionAllocator> ();
-        positionAllocstaw2->Add (Vector (5, 0.0, 0.0)); //Position of W2, betweeen the two APs
+        positionAllocstaw2->Add (Vector (60, 0.0, 0.0)); //Position of W2, betweeen the two APs
         mobility.SetPositionAllocator (positionAllocstaw2);
         mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-        mobility.Install (wifi1StaNodeContainer.Get(0));
+        mobility.Install (wifi1StaNodeContainer.Get(1));
 
 
 
@@ -369,13 +624,25 @@ main (int argc, char *argv[])
 	NetDeviceContainer ap1Devices, sta1Devices,ap2Devices,sta2Devices;
 	std::string ssidname={"AP1"};//SSID of AP1
 	WifiSetup wifi,wifi2;
-	wifi.ConfigureDevices(AP1NodeContainer,wifi1StaNodeContainer,ssidname);
+
+	// Specifying channel width and channel number
+	//Arguments are (AP,stations,SSID,channel index,channel number, channel width)
+
+	wifi.ConfigureDevices(AP1NodeContainer,wifi1StaNodeContainer,ssidname,0,38,40);
 	ap1Devices = wifi.GetNetDeviceContainerAP();
 	sta1Devices = wifi.GetNetDeviceContainerSTA();
 	ssidname={"AP2"};//SSID of AP2
-	wifi2.ConfigureDevices(AP2NodeContainer,wifi2StaNodeContainer,ssidname);
+	wifi2.ConfigureDevices(AP2NodeContainer,wifi2StaNodeContainer,ssidname,0,38,40);
 	ap2Devices = wifi2.GetNetDeviceContainerAP();
 	sta2Devices = wifi2.GetNetDeviceContainerSTA();
+
+
+	//Creating ad-hoc link between APs to enable communication
+
+	NetDeviceContainer ad_hoc = AdHocNet(AP1NodeContainer,AP2NodeContainer);
+	wnd = ap1Devices.Get (0)->GetObject<WifiNetDevice> ();
+	wnd2 = ap2Devices.Get (0)->GetObject<WifiNetDevice> ();
+
 	// ======================================================================
 	// Install internet stack
 	// ----------------------------------------------------------------------
@@ -446,44 +713,46 @@ main (int argc, char *argv[])
 	
 	
 	
-
-	// Addresses  == 
-	//======================================================================
-	// Assign address to devices --- 
+	// ======================================================================
+	// Assign IP Addresses to devices
+	// ----------------------------------------------------------------------
 
 	Ipv4AddressHelper address;
-	address.SetBase ("192.168.5.0", "255.255.255.0");//Assigning addresses to wired devices
+
+	//Assigning addresses to wired devices
+	address.SetBase ("192.168.5.0", "255.255.255.0");
 	Ipv4InterfaceContainer wireInterfaces; 
-	wireInterfaces = address.Assign (wireDevices);//wires between wired stations and switch1
+	wireInterfaces = address.Assign (wireDevices);
 	
-	///address.SetBase ("10.0.0.0", "255.255.255.0");
+	// wire between AP1 and switch0
 	Ipv4InterfaceContainer APInterfaces,AP2Interfaces;
-	APInterfaces = address.Assign (APDevices);//wire between AP1 and switch0
-	//address.SetBase ("192.170.1.0", "255.255.255.0");
-	AP2Interfaces = address.Assign (AP2Devices); //wire between AP2 and switch0
+	APInterfaces = address.Assign (APDevices);
+	
+	// wire between AP2 and switch0
+	AP2Interfaces = address.Assign (AP2Devices); 
 	
 	
-	//Assigning same address base
+	// BSS 1
 	Ipv4AddressHelper address1;
 	address1.SetBase ("192.168.1.0", "255.255.255.0");
 	Ipv4InterfaceContainer AP1WifiInterfaces,AP2WifiInterfaces; 
-	AP1WifiInterfaces = address1.Assign (ap1Devices);//address of AP1
-	
-	Ipv4InterfaceContainer sta1Interfaces,sta2Interfaces;
-	sta1Interfaces = address1.Assign (sta1Devices);//Assigning address to stations of AP1
-	
-	
-	address1.SetBase ("12.0.0.0", "255.255.255.0");
-	//we get error when we assign different IP bases to AP1 and AP2
-	AP2WifiInterfaces=address1.Assign (ap2Devices);//address of AP2
-	sta2Interfaces=address1.Assign (sta2Devices); //Assigning address to stations of AP2
-	
-	
-	
-	
-	
-	//NS_LOG_UNCOND("\nSta0 address " << staInterfaces.GetAddress(0));
 
+	// AP1
+	AP1WifiInterfaces = address1.Assign (ap1Devices);
+	
+	// Stations
+	Ipv4InterfaceContainer sta1Interfaces,sta2Interfaces;
+	sta1Interfaces = address1.Assign (sta1Devices);
+	
+	// BSS2
+	address1.SetBase ("12.0.0.0", "255.255.255.0");
+	
+	// AP2
+	AP2WifiInterfaces=address1.Assign (ap2Devices);
+
+	// Stations
+	sta2Interfaces=address1.Assign (sta2Devices); 
+	
 	
 	
 	
@@ -534,7 +803,7 @@ main (int argc, char *argv[])
 	source->Connect (remote);
 	Ptr<Ipv4> ipv4get = switchNodeContainer.Get(0)->GetObject<Ipv4> ();
 
-	    /* FTM - Setting FTM params to start a session */
+	/* FTM - Setting FTM params to start a session */
 	Ptr<NetDevice> ap_ftm = ap1Devices.Get(0);
 	Ptr<NetDevice> sta_ftm = sta1Devices.Get(0);
 	Address recvAddr_ftm = ap_ftm->GetAddress();
@@ -559,7 +828,8 @@ main (int argc, char *argv[])
 
 	//set time resolution to pico seconds for the time stamps, as default is in nano seconds. IMPORTANT
 	Time::SetResolution(Time::PS);
-	Simulator::Stop (Seconds (20.0));
+	Simulator::Stop (Seconds (simulationTime));
+
 	// ======================================================================
 	// UDP Setup
 	// ----------------------------------------------------------------------
@@ -567,19 +837,19 @@ main (int argc, char *argv[])
 
 	ApplicationContainer serverApp1;
 	UdpServerHelper server1 (9);///checking with 7
-	serverApp1 = server1.Install (wireStaNodeContainer.Get (0));
-	serverApp1.Start (Seconds (15.0));
+	serverApp1 = server1.Install (AP1NodeContainer.Get (0));
+	serverApp1.Start (Seconds (0));
 	serverApp1.Stop (Seconds (simulationTime + 1));
 	NS_LOG_UNCOND("\nUDP server ");
 
-	UdpClientHelper client1 (wireInterfaces.GetAddress (0), 9);//check with 7
-	client1.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
-	client1.SetAttribute ("Interval", TimeValue (Time ("0.003"))); //packets/s
-	client1.SetAttribute ("PacketSize", UintegerValue (200));
-	ApplicationContainer clientApp1 = client1.Install (wifi2StaNodeContainer.Get(0));
-	clientApp1.Start (Seconds (15.2));
-	clientApp1.Stop (Seconds (simulationTime + 1));
-                    NS_LOG_UNCOND("\nUDP client ");
+  // Setting up multiple flows from client to same server
+  int flows = 10;
+  for (int i =0;i<flows;i++){
+  UDPFlows(AP1WifiInterfaces,wifi1StaNodeContainer);
+	}
+
+
+	
 	// ======================================================================
 	// Switch trace application
 	// ----------------------------------------------------------------------
@@ -649,10 +919,10 @@ main (int argc, char *argv[])
 	// ======================================================================
 	
 	
-	Simulator::Schedule (Seconds (15), &Ipv4GlobalRoutingHelper::PopulateRoutingTables);
+	Simulator::Schedule (Seconds (0), &Ipv4GlobalRoutingHelper::PopulateRoutingTables);
 	
 	FlowMonitorHelper flowmon;
-  	Ptr<FlowMonitor> monitor = flowmon.InstallAll();
+  Ptr<FlowMonitor> monitor = flowmon.InstallAll();
 
 	Simulator::Stop (Seconds (simulationTime));
 	
@@ -680,8 +950,8 @@ main (int argc, char *argv[])
 	//csma.EnablePcap ("TSNWifi-Switch1-Node0", switch1Link.Get (0), false);
 	//csma.EnablePcap ("TSNWifi-Switch1-Switch0", switch1Link.Get (3), true);
 	//csma.EnablePcap ("TSNWifi-Switch0-Switch1", switchFullLink.Get (0), false);
-
-	Simulator::Run ();
+Simulator::Schedule(Seconds (3), &SimValSetup, AP1NodeContainer, AP2NodeContainer, ad_hoc);
+Simulator::Run ();
 	
 	// ======================================================================
 	// Additional information such as delay, jitter and packet loss etc.
@@ -693,6 +963,7 @@ main (int argc, char *argv[])
 	uint32_t LostPackets = 0;
 	int j=0;
 	float AvgThroughput = 0;
+	float packetloss;
 	Time Jitter;
 	Time Delay;
 	
@@ -744,7 +1015,7 @@ main (int argc, char *argv[])
 	}
 
 	AvgThroughput = AvgThroughput/j;
-	
+	packetloss = float((LostPackets*100))/float(SentPackets);
 	
 	
 	NS_LOG_UNCOND("\n--------Total Results of the simulation----------");
@@ -757,9 +1028,29 @@ main (int argc, char *argv[])
 	NS_LOG_UNCOND("End to End Delay =" << Delay);
 	NS_LOG_UNCOND("End to End Jitter delay =" << Jitter);
 	NS_LOG_UNCOND("Total Flow id " << j);
-	
-	int checkdist = mobility.GetDistanceSquaredBetween(AP2NodeContainer.Get(0),wifi2StaNodeContainer.Get(0));
-	NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
+
+
+	// Writing output to text file	
+	AsciiTraceHelper asciiTraceHelper;
+	std::stringstream fname_exp;
+	std::string pktsize,numflows,datarate;
+
+	// Below parameters are based on traffic profiles
+	// Packet size
+	pktsize = "small";
+
+	// Number of flows
+	numflows = "1flow";
+
+	// Data Rate
+	datarate= "low";
+
+  fname_exp<< pktsize << numflows <<datarate<< ".txt";
+  Ptr <OutputStreamWrapper> outputstats = asciiTraceHelper.CreateFileStream(fname_exp.str());
+
+ *outputstats->GetStream() <<"Total sent packets= " << SentPackets<<"\n"<<"Total Received Packets =" << ReceivedPackets<<"\n" "Average Throughput(kbps)= " << AvgThroughput <<"\n"<<"Delay(ns)= "<<Delay << "\n" << "Jitter(ns)= "<<Jitter<<"\n"<<"Packet Loss(%)= "<<packetloss;
+
+
 
 	/**
 	 * Saving output as .xml file
@@ -804,4 +1095,5 @@ int32_t ipv4PacketFilterPrio5(Ptr<QueueDiscItem> item){
 int32_t ipv4PacketFilterPrio0(Ptr<QueueDiscItem> item){
   return 0;
 }
+
 
