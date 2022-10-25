@@ -137,11 +137,11 @@ public:
 
   // The following four methods call to the base WifiPhy class method
   // but also generate a new SpectrumModel if called during runtime
-  void SetChannelNumber (uint8_t id) override;
-  void SetFrequency (uint16_t freq) override;
-  void SetChannelWidth (uint16_t channelwidth) override;
-  void ConfigureStandardAndBand (WifiPhyStandard standard, WifiPhyBand band) override;
-
+  //void SetChannelNumber (uint8_t id) override;
+  //void SetFrequency (uint16_t freq) override;
+  //void SetChannelWidth (uint16_t channelwidth) override;
+  //void ConfigureStandardAndBand (WifiPhyStandard standard, WifiPhyBand band) override;
+        void DoChannelSwitch (void) override;
   /**
    * This function is sending the signal to the Spectrum channel
    * after finishing the configuration of the transmit parameters.

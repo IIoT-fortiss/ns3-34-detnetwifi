@@ -841,7 +841,7 @@ WifiHelper::Install (const WifiPhyHelper &phyHelper,
       Ptr<WifiRemoteStationManager> manager = m_stationManager.Create<WifiRemoteStationManager> ();
       Ptr<WifiMac> mac = macHelper.Create (device, m_standard);
       Ptr<WifiPhy> phy = phyHelper.Create (node, device);
-      phy->ConfigureStandardAndBand (it->second.phyStandard, it->second.phyBand);
+       phy->ConfigureStandard (it->second.phyStandard);
       device->SetMac (mac);
       device->SetPhy (phy);
       device->SetRemoteStationManager (manager);

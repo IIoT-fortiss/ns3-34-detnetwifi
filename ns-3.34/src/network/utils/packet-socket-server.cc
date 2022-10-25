@@ -117,6 +117,7 @@ PacketSocketServer::HandleRead (Ptr<Socket> socket)
       if (PacketSocketAddress::IsMatchingType (from))
         {
           m_pktRx ++;
+          m_ps=packet;
           m_bytesRx += packet->GetSize ();
           NS_LOG_INFO ("At time " << Simulator::Now ().As (Time::S)
                        << " packet sink received "
@@ -127,6 +128,12 @@ PacketSocketServer::HandleRead (Ptr<Socket> socket)
           m_rxTrace (packet, from);
         }
     }
+}
+Ptr<Packet> PacketSocketServer::GetPkt(){
+
+
+return m_ps;
+
 }
 
 } // Namespace ns3

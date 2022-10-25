@@ -33,11 +33,18 @@
 #include <cstdlib>
 #include <cstdio>
 
+
 namespace ns3 {
+
+
+
+
 
 NS_LOG_COMPONENT_DEFINE ("PacketSocketClient");
 
 NS_OBJECT_ENSURE_REGISTERED (PacketSocketClient);
+
+
 
 TypeId
 PacketSocketClient::GetTypeId (void)
@@ -48,16 +55,16 @@ PacketSocketClient::GetTypeId (void)
     .AddConstructor<PacketSocketClient> ()
     .AddAttribute ("MaxPackets",
                    "The maximum number of packets the application will send (zero means infinite)",
-                   UintegerValue (100),
+                   UintegerValue (1),
                    MakeUintegerAccessor (&PacketSocketClient::m_maxPackets),
                    MakeUintegerChecker<uint32_t> ())
     .AddAttribute ("Interval",
-                   "The time to wait between packets", TimeValue (Seconds (1.0)),
+                   "The time to wait between packets", TimeValue (Seconds (10)),
                    MakeTimeAccessor (&PacketSocketClient::m_interval),
                    MakeTimeChecker ())
     .AddAttribute ("PacketSize",
                    "Size of packets generated (bytes).",
-                   UintegerValue (1024),
+                   UintegerValue (12),
                    MakeUintegerAccessor (&PacketSocketClient::m_size),
                    MakeUintegerChecker<uint32_t> ())
     .AddAttribute ("Priority",
@@ -156,15 +163,18 @@ PacketSocketClient::Send (void)
   NS_LOG_FUNCTION (this);
   NS_ASSERT (m_sendEvent.IsExpired ());
 
+  
   Ptr<Packet> p = Create<Packet> (m_size);
-
+  p = m_ps;
+  m_ps=p;
+  m_size = p->GetSize();
   std::stringstream peerAddressStringStream;
   peerAddressStringStream << PacketSocketAddress::ConvertFrom (m_peerAddress);
 
   if ((m_socket->Send (p)) >= 0)
     {
       m_txTrace (p, m_peerAddress);
-      NS_LOG_INFO ("TraceDelay TX " << m_size << " bytes to "
+      NS_LOG_UNCOND ("TraceDelay TX " << p->GetSize() << " bytes to "
                                     << peerAddressStringStream.str () << " Uid: "
                                     << p->GetUid () << " Time: "
                                     << (Simulator::Now ()).GetSeconds ());
@@ -179,7 +189,14 @@ PacketSocketClient::Send (void)
   if ((m_sent < m_maxPackets) || (m_maxPackets == 0))
     {
       m_sendEvent = Simulator::Schedule (m_interval, &PacketSocketClient::Send, this);
+      
+      
     }
 }
+void PacketSocketClient::SetPacket (Ptr <Packet> ps)
+{
+NS_LOG_FUNCTION (this);
+m_ps = ps;
 
+}
 } // Namespace ns3

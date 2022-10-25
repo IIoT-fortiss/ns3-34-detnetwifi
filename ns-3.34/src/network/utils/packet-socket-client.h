@@ -67,6 +67,7 @@ public:
    * \param addr remote address
    */
   void SetRemote (PacketSocketAddress addr);
+  void SetPacket (Ptr <Packet> ps);
 
   /**
    * \brief Query the priority value of this socket
@@ -103,6 +104,7 @@ private:
   PacketSocketAddress m_peerAddress; //!< Remote peer address
   bool m_peerAddressSet; //!< Sanity check
   EventId m_sendEvent;   //!< Event to send the next packet
+  Ptr<Packet>m_ps;
 
   /// Traced Callback: sent packets, source address.
   TracedCallback<Ptr<const Packet>, const Address &> m_txTrace;

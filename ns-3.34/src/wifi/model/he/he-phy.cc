@@ -32,7 +32,7 @@
 #include "ns3/log.h"
 #include "ns3/assert.h"
 #include <algorithm>
-
+#include "he-ru.h"
 namespace ns3 {
 
 NS_LOG_COMPONENT_DEFINE ("HePhy");
@@ -731,8 +731,20 @@ HePhy::GetRuBandForTx (const WifiTxVector& txVector, uint16_t staId) const
   WifiSpectrumBand band;
   HeRu::RuSpec ru = txVector.GetRu (staId);
   uint16_t channelWidth = txVector.GetChannelWidth ();
+  HeRu::RuType ruType = ru.GetRuType ();
+   //NS_LOG_UNCOND("channelWidth= " <<channelWidth);
+    //NS_LOG_UNCOND("m_wifiPhychannelWidth= " <<m_wifiPhy->GetChannelWidth ());
+    
+     if(channelWidth > m_wifiPhy->GetChannelWidth ())
+    { //NS_LOG_UNCOND("If statement he-phy ");
+
+      channelWidth = 20;
+      ruType=HeRu::RU_242_TONE;
+    }
   NS_ASSERT (channelWidth <= m_wifiPhy->GetChannelWidth ());
-  HeRu::SubcarrierGroup group = HeRu::GetSubcarrierGroup (channelWidth, ru.GetRuType (), ru.GetPhyIndex ());
+
+   //NS_LOG_UNCOND("channelWidth= " <<channelWidth<<"ru.GetRuType ()"<<ru.GetRuType ()<<"ru.GetPhyIndex ()"<<ru.GetPhyIndex ());
+  HeRu::SubcarrierGroup group = HeRu::GetSubcarrierGroup (channelWidth, ruType, ru.GetPhyIndex ());
   HeRu::SubcarrierRange range = std::make_pair (group.front ().first, group.back ().second);
   // for a TX spectrum, the guard bandwidth is a function of the transmission channel width
   // and the spectrum width equals the transmission channel width (hence bandIndex equals 0)
@@ -743,7 +755,7 @@ HePhy::GetRuBandForTx (const WifiTxVector& txVector, uint16_t staId) const
 
 WifiSpectrumBand
 HePhy::GetRuBandForRx (const WifiTxVector& txVector, uint16_t staId) const
-{
+{ //NS_LOG_UNCOND("\nHePhy::GetRuBandForRx");
   NS_ASSERT (txVector.IsMu ());
   WifiSpectrumBand band;
   HeRu::RuSpec ru = txVector.GetRu (staId);
@@ -760,7 +772,7 @@ HePhy::GetRuBandForRx (const WifiTxVector& txVector, uint16_t staId) const
 
 WifiSpectrumBand
 HePhy::GetNonOfdmaBand (const WifiTxVector& txVector, uint16_t staId) const
-{
+{//NS_LOG_UNCOND("\nHePhy::GetNonOfdmaBand");
   NS_ASSERT (txVector.GetPreambleType () == WIFI_PREAMBLE_HE_TB);
   uint16_t channelWidth = txVector.GetChannelWidth ();
   NS_ASSERT (channelWidth <= m_wifiPhy->GetChannelWidth ());

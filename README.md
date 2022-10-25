@@ -128,6 +128,21 @@ OR
 
 ./waf --run iperf-example
 
+## 4. Installation with configure and build commands 
+
+Alternatively, you can perform installation using configure and build commands.
+As per latest update to the code, you need to use following steps for installation:
+
+- Clone the DetNetWiFi-ns3 repository
+- Move to ns-3.34 folder
+- Switch the branch to **AHA_MAP_Upd** using: git checkout AHA_MAP_Upd 
+- Type        ./waf configure --cxx-standard=-std=c++17 in command window
+- Then,  type ./waf build 
+- It is recommended to update the g++ compiler version to 8 or above in case of    
+  errors
+- To run the program use this command: ./waf --command-template="%s --RngRun=1"  --run DetNetWifi_Scenario1 (By changing RngRun parameter, different random numbers are generated each time)
+
+
 
 - we have tested iPerf 3 (v3.1), with the following add-ons:
 

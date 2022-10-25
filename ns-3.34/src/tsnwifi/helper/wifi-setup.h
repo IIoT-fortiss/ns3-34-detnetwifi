@@ -23,7 +23,7 @@ namespace ns3
        * @param sta all the nodes that will be the station
        */
 
-      void ConfigureDevices (NodeContainer& ap, NodeContainer& sta,std::string ssid_text);
+      void ConfigureDevices (NodeContainer& ap, NodeContainer& sta,std::string ssid_text,int index,int channelnumber,int channelwidth);
       NetDeviceContainer GetNetDeviceContainerAP();
       NetDeviceContainer GetNetDeviceContainerSTA();
       NodeContainer GetNodeContainer();
@@ -31,13 +31,14 @@ namespace ns3
       void SetMCS(int mcs);
       void SetGuardInterval(int gi);
       void SetExtendedBlockAck(bool use);
-      void SetFrequency(int freq);
-
+      void SetFrequency(double freq);
+	int m_channelWidth = 40;
+	int index;
     private:
       int m_mcs = 9;
 	    double m_frequency = 2.4; //whether 2.4, 5 or 6 GHz
 	    uint8_t m_maxChannelWidth = m_frequency == 2.4 ? 40 : 160;
-      int m_channelWidth = 40;
+      
       int m_gi = 800;
       bool m_useExtendedBlockAck =false;
       NodeContainer m_nodeContainer;
@@ -45,7 +46,6 @@ namespace ns3
       NetDeviceContainer m_netDeviceContainerSTA;
   };
 
-// TimestampTag class
 class TimestampTag : public Tag {
 public:
   static TypeId GetTypeId (void);

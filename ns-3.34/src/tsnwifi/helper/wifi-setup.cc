@@ -1,10 +1,11 @@
-#include "ns3/wifi-setup.h"
+#include "wifi-setup.h"
 #include "ns3/internet-module.h"
 #include "ns3/ssid.h"
 #include "ns3/spectrum-wifi-helper.h"
 #include "ns3/internet-stack-helper.h"
 #include "ns3/multi-model-spectrum-channel.h"
 #include "ns3/wifi-module.h"
+
 
 namespace ns3
 {
@@ -13,11 +14,11 @@ namespace ns3
 WifiSetup::WifiSetup(){}
 WifiSetup::~WifiSetup () {}
 
-void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta, std::string ssid_text)
+void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta, std::string ssid_text, int index,int channelnumber, int channelwidth)
 {
-    //NodeContainer APNodeContainer;
-	//APNodeContainer.Create(1);
+  
 	std::string dlAckSeqType {"MU-BAR"};
+
 	if (dlAckSeqType == "ACK-SU-FORMAT")
 	{
 	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
@@ -35,32 +36,29 @@ void WifiSetup::ConfigureDevices (NodeContainer& ap, NodeContainer& sta, std::st
 	}
 	NetDeviceContainer apDevices, staDevices;
 	WifiHelper wifi;
-	if(m_frequency == 5)
-		wifi.SetStandard (WIFI_STANDARD_80211ax_5GHZ);
-	else if (m_frequency == 2.4)
-		wifi.SetStandard (WIFI_STANDARD_80211ax_2_4GHZ);
+	wifi.SetStandard (WIFI_STANDARD_80211ax_5GHZ);
 
 	std::ostringstream oss;	
 	oss << "HeMcs" << m_mcs;
 	wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager","DataMode", StringValue (oss.str ()),
 								"ControlMode", StringValue (oss.str ()));
-
+	
 	WifiMacHelper mac;
-	//Ssid ssid = Ssid ("ns-3-ssid");
-	Ssid ssid = Ssid (ssid_text); //To specify different SSIDs
+	//To specify different SSIDs
+	Ssid ssid = Ssid (ssid_text); 
 	Ptr<MultiModelSpectrumChannel> spectrumChannel = CreateObject<MultiModelSpectrumChannel> ();
 	SpectrumWifiPhyHelper phy;
 	phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
 
-//Trying with propagation loss model to check if mobility works
+	//Defining Propagation loss model explicitly
 
-Ptr<FriisPropagationLossModel> lossModel
+	Ptr<FriisPropagationLossModel> lossModel
           = CreateObject<FriisPropagationLossModel> ();
 	lossModel->SetFrequency (5.180e9);
           spectrumChannel->AddPropagationLossModel (lossModel);
- Ptr<ConstantSpeedPropagationDelayModel> delayModel
+ 	Ptr<ConstantSpeedPropagationDelayModel> delayModel
             = CreateObject<ConstantSpeedPropagationDelayModel> ();
-          spectrumChannel->SetPropagationDelayModel (delayModel);
+  spectrumChannel->SetPropagationDelayModel (delayModel);
 
 
 	phy.SetChannel (spectrumChannel);
@@ -68,9 +66,18 @@ Ptr<FriisPropagationLossModel> lossModel
 	mac.SetType ("ns3::StaWifiMac", "MaxMissedBeacons", UintegerValue (10000),
 				"Ssid", SsidValue (ssid));
 
-	phy.Set ("ChannelWidth", UintegerValue (m_channelWidth));
 	
+	//Using Tuple to define channel parameters to avoid conflict
 
+	TupleValue<UintegerValue, UintegerValue, EnumValue, UintegerValue> value;
+	value.Set (WifiPhy::ChannelTuple {channelnumber, channelwidth, WIFI_PHY_BAND_5GHZ,index}); //channel number,width,band
+	
+	phy.Set ("ChannelSettings", value);
+
+		
+	//else if (m_frequency == 2.4)
+		//wifi.SetStandard (WIFI_STANDARD_80211ax_2_4GHZ);
+	
 	staDevices = wifi.Install (phy, mac, sta);
 
 	// Disable A-MPDU
@@ -102,7 +109,7 @@ Ptr<FriisPropagationLossModel> lossModel
 
 		// Set guard interval and MPDU buffer size
 	Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/HeConfiguration/GuardInterval", TimeValue (NanoSeconds (m_gi)));
-	Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/HeConfiguration/MpduBufferSize", UintegerValue (m_useExtendedBlockAck ? 256 : 64));
+	Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/HeConfiguration/MpduBufferSize", UintegerValue (256)); //m_useExtendedBlockAck ? 256 : 64
 
 	InternetStackHelper stack;
 	stack.Install(ap);	
@@ -149,13 +156,12 @@ void WifiSetup::SetExtendedBlockAck(bool use)
 	m_useExtendedBlockAck = use;
 }
 
-void WifiSetup::SetFrequency(int freq)
+void WifiSetup::SetFrequency(double freq)
 {
 	m_frequency = freq;
 
 	m_maxChannelWidth = m_frequency == 2.4 ? 40 : 160;
 }
-
 TypeId
 TimestampTag::GetTypeId (void)
 {

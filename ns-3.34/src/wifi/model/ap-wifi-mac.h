@@ -141,6 +141,7 @@ public:
    * \return the maximum among the values of the Queue Size subfields
    */
   uint8_t GetMaxBufferStatus (Mac48Address address) const;
+ void SendOneBeacon (void);
 
 private:
   void Receive (Ptr<WifiMacQueueItem> mpdu)  override;
@@ -212,7 +213,7 @@ private:
   /**
    * Forward a beacon packet to the beacon special DCF.
    */
-  void SendOneBeacon (void);
+ 
 
   /**
    * Return the Capability information of the current AP.
