@@ -421,7 +421,7 @@ main (int argc, char *argv[])
     	VideoStreamServerHelper videoServer (5000);
     	videoServer.SetAttribute ("MaxPacketSize", UintegerValue (1440));
     	//videoServer.SetAttribute ("FrameFile", StringValue ("./frameList.txt"));
-    	videoServer.SetAttribute ("FrameFile", StringValue (".small.txt"));
+    	videoServer.SetAttribute ("FrameFile", StringValue ("./small.txt"));
 	//videoServer.SetAttribute ("Interval", TimeValue(Seconds (0.1)) ); //should be able to varies
 	videoServer.SetAttribute ("Maximal", IntegerValue(10)); //maximal interval between each packets in milliseconds, minimal will be 0.1 of maximimal
 
