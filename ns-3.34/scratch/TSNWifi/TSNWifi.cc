@@ -1,4 +1,4 @@
-/***************************************************************************************************
+/*****************************************************************************
  * Copyright (C) 2020, 2021, 2022 fortiss GmbH
   *@author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
  * @author Chitiphat Chongaraenssamg, fortiss GmbH
@@ -30,7 +30,6 @@
  * 											  	  50ms
 */
 
- *********************************************************************************************************************/
  
 #include "ns3/core-module.h"
 #include "ns3/network-module.h"
