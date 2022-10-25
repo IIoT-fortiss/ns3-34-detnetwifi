@@ -1,8 +1,12 @@
 /***************************************************************************************************
- * Copyright (C) fortiss GmbH 2020-2021-2022
+ * Copyright (C) 2020, 2021, 2022 fortiss GmbH
   *@author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
- * @author Chitiphat Chongaraenssamg
+ * @author Chitiphat Chongaraenssamg, fortiss GmbH
  * version 1.0
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation;
+ *
  * Provides a scenario for 1 wired TSN region (Time Aware Shaper) interconnected with
  * 1 wireless TSN region
  * Implements a TWT based scheduling approach - see documentation
