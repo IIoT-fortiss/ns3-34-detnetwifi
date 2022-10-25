@@ -1,3 +1,13 @@
+/**
+ * Copyright (C) 2021, 2022 fortiss GmbH
+ * @author Chitiphat Chongaraemsang, fortiss GmbH
+* This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation;
+ *
+ * .h for the ns-3 application to support switch tracing , TAS aspects
+*/
+
 #ifndef TRACE_CUSTOM_APPLICATION_H
 #define TRACE_CUSTOM_APPLICATION_H
 #include "ns3/application.h"
