@@ -1,3 +1,13 @@
+/**
+ * Copyright (C) 2021, 2022 fortiss GmbH
+ * @author Chitiphat Chongaraemsang, fortiss GmbH
+* This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation;
+ *
+ * .h for the ns-3 application to model TWT Action Frames
+*/
+
 #include "ns3/application.h"
 #include "ns3/wifi-net-device.h"
 #include "ns3/wifi-phy.h"
