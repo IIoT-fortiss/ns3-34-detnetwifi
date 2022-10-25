@@ -189,12 +189,13 @@ cat files-0/var/log/*/stdout
 # 4. fortiss Team: How to work internally on the DetNetWiFi Framework
 - rely on a separate branch, featurename-yourinitials
 
-## 4.1 Add a new Example to the Framework
+## 4.1 Creating a new Example Scenario
 
 Call your Scenario DetNetWiFi_Scenariox.cc
 
 * create a folder under ns-3.34/scratch/DetNetWiFi_Scenariox/
 * ensure adequate commenting and authoring in accordance with the fortiss IIOT rules (check the internal wiki)
+* Check .gitignore on the folder scratch, and ensure your directory is visible!
 
 ## 3. Pushing your own code to the main branch
 
