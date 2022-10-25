@@ -1,7 +1,13 @@
 /**
  * Copyright (C) fortiss GmbH 2022
-  *@author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
+ * @author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
  * @author Ahmed Hasan Ansari 
+ *  
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation;
+ *
+ *
  * version 1.0
  * Provides a scenario for two overlapping BSSs, i.e., 2 APs sharing the same primary channel
  * Scenario has been used to explore multi-AP coordination approaches
