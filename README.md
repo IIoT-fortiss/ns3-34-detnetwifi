@@ -187,7 +187,7 @@ cd <yourpath>/ns3-34/
 
 cd <yourpath>/ns3-34/
 
-./waf --run DetNetWiFi_Scenario1
+./waf --run DetNetWifi_Scenario1
 
 ## 3.2. How to use iPerf
 
