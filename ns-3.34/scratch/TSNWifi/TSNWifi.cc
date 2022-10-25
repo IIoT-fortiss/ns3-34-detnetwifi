@@ -1,3 +1,33 @@
+/***************************************************************************************************
+ * Copyright (C) fortiss GmbH 2020-2021-2022
+  *@author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
+ * @author Chitiphat Chongaraenssamg
+ * version 1.0
+ * Provides a scenario for 1 wired TSN region (Time Aware Shaper) interconnected with
+ * 1 wireless TSN region
+ * Implements a TWT based scheduling approach - see documentation
+ *
+ * Topology:
+ *
+ *	Wifi 192.168.1.0			      			LAN 192.168.5.0
+ *	    W1 ----\				        			/--- n4
+ *	    W2 ----- AP ---- |Switch0| ---- |Switch1| ------ n5
+ *	    W3 ----/   		 	        			\--- n6
+ *	                     
+ *
+ * Switches and STA TWT cycle
+ * 
+ * 				  T=0															T=100ms
+ * TAS on Switches |---Prio 5---|-----All closed----|------------Prio 0----------|
+ * 							   20ms				  50ms
+ * W1			   |------------Resume--------------|-----------Suspend----------|
+ * 												  50ms
+ * W2			   |------------Suspend-------------|-----------Resume-----------|
+ * 											  	  50ms
+*/
+
+ *********************************************************************************************************************/
+ 
 #include "ns3/core-module.h"
 #include "ns3/network-module.h"
 #include "ns3/applications-module.h"
@@ -44,32 +74,19 @@
 
 #define NUMBER_OF_SCHEDULE_ENTRYS 100
 
-//	Wifi 192.168.1.0			      			LAN 192.168.5.0
-//	    n1 ----\				        			/--- n4
-//	    n2 ----- n0 ---- |Switch0| ---- |Switch1| ------ n5
-//	    n3 ----/  | 		 	        			\--- n6
-//	              *
-//		      	 AP       
 
-/**
- * For now 5.3->UDP->1.3 and 5.2->Video->1.2
-*/
 
-/**
- * Switches and STA TWT cycle
- * 
- * 				  T=0															T=100ms
- * TAS on Switches |---Prio 5---|-----All closed----|------------Prio 0----------|
- * 							   20ms				  50ms
- * W1			   |------------Resume--------------|-----------Suspend----------|
- * 												  50ms
- * W2			   |------------Suspend-------------|-----------Resume-----------|
- * 											  	  50ms
-*/
 
 using namespace ns3;
 
 NS_LOG_COMPONENT_DEFINE ("TSNWifi");
+
+
+/* These functions are defined in src/tsnwifi - refer to documentation
+* sets up Ethernet priorities
+* SendActioFrameSetup is an ns-3 application to model TWT Action Frames
+* SleepCycleSetup is the application that models TWT behaviour
+*/
 
 int32_t ipv4PacketFilterPrio5(Ptr<QueueDiscItem> item);
 int32_t ipv4PacketFilterPrio0(Ptr<QueueDiscItem> item);
@@ -101,6 +118,7 @@ main (int argc, char *argv[])
 	nWire = nWire == 0 ? 3 : nWire;
 	int trafficNo = 1;
 	CommandLine cmd;
+	// TODO: add total of nodes via the command line.
 	cmd.AddValue("nWire", "Number of Sta nodes", nWire);
 	cmd.AddValue("nWifi", "Number of Wifi nodes", nWifi);
 	cmd.AddValue("nSwitch", "Number of Switch", nSwitch);
@@ -116,6 +134,8 @@ main (int argc, char *argv[])
 	cmd.Parse(argc, argv);
 	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
                           EnumValue (WifiAcknowledgment::DL_MU_TF_MU_BAR));
+
+	// LOGGING information; Clock modelling only required if sync experiments are done
 	if (verbose) {
 		
 		LogComponentEnable("UdpL4Protocol", LOG_LEVEL_ALL);
@@ -134,10 +154,10 @@ main (int argc, char *argv[])
 	sendPeriod = MilliSeconds(250);
 	CallbackValue timeSource = MakeCallback(&callbackfunc);
 
-	// ======================================================================
-	// Create Devices and each connections between devices
-	// ----------------------------------------------------------------------
-	
+	/*******************************************************************************************
+	 * Create Devices and  connections between devices
+	 ******************************************************************************************/
+	 
 	//Create devices	
 	NodeContainer wireStaNodeContainer;
 	wireStaNodeContainer.Create(nWire);
@@ -187,9 +207,11 @@ main (int argc, char *argv[])
 	}
 	switch1Link.Add(switchFullLink.Get (1));
 
-	// ======================================================================
-	// Installing local clock
-	// ----------------------------------------------------------------------
+	
+	/********************************************************************************************
+	 * CLOCK MODEL: only required for time sync purposes
+	 ********************************************************************************************/
+
 	GlobalValue::Bind ("SimulatorImplementationType", StringValue ("ns3::LocalTimeSimulatorImpl"));
 	NodeContainer AllNodeContainer = NodeContainer(wireStaNodeContainer, wifiStaNodeContainer, APNodeContainer, switchNodeContainer);
 	int numnodes = AllNodeContainer.GetN();
@@ -210,10 +232,14 @@ main (int argc, char *argv[])
 		n->AggregateObject (clock[i]);
 	}
 
-	// ======================================================================
-	// Create Wifi helper
-	// ----------------------------------------------------------------------
-	
+/********************************************************************************************
+ * END OF CLOCK MODEL: only required for time sync purposes
+ ********************************************************************************************/
+
+/********************************************************************************************
+ * Setting up of WiFi devices, SSIDs, channels, etc
+ ********************************************************************************************/
+
 	NetDeviceContainer apDevices, staDevices;
 	std::string ssid_name = "ns-3-ssid";
 	WifiSetup wifi;
@@ -314,27 +340,9 @@ main (int argc, char *argv[])
 	switch0DeviceContainer = bridge.Install(switchNodeContainer.Get(0), switch0Link);
 	switch1DeviceContainer = bridge.Install(switchNodeContainer.Get(1), switch1Link);
 
-	// ======================================================================
-	// Iperf Setup correspond to iperf-setup.cc in DCE
-	// ----------------------------------------------------------------------
-	/**
-	 * @brief DL WifiSTA0 <--- WireSTA0 
-	 * 
-	 */
-	/*
-	int runTime = 2;
-	trafficNo = 1;
-
-	Time StartTime = Seconds(1);
-	Time StopTime = Seconds(4);
-	ClientSetup client;
-	ServerSetup server;
-	client.install(wireStaNodeContainer.Get(0), staInterfaces.Get (0), runTime, trafficNo, StartTime, StopTime);
-	server.install(wifiStaNodeContainer.Get(0));
-	*/
 	
 	// ======================================================================
-	// UDP Setup
+	// UDP Flow Application Setup
 	// ----------------------------------------------------------------------
 	ApplicationContainer serverApp1;
 	UdpServerHelper server1 (9);
@@ -345,8 +353,8 @@ main (int argc, char *argv[])
 
 	UdpClientHelper client1 (wireInterfaces.GetAddress (0), 9);
 	client1.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
-	client1.SetAttribute ("Interval", TimeValue (Time ("0.003"))); //packets/s
-	client1.SetAttribute ("PacketSize", UintegerValue (200));
+	client1.SetAttribute ("Interval", TimeValue (Time ("0.003"))); // packet interval
+	client1.SetAttribute ("PacketSize", UintegerValue (200)); // packet size in bytes
 	ApplicationContainer clientApp1 = client1.Install (wifiStaNodeContainer.Get (nWifi - 3));
 	clientApp1.Start (Seconds (1.2));
 	clientApp1.Stop (Seconds (simulationTime + 1));
