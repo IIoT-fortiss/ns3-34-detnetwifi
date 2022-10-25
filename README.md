@@ -206,19 +206,16 @@ cat files-0/var/log/*/stdout
 
 ## 4.1 Creating a new Example Scenario
 
-Call your Scenario DetNetWiFi_Scenariox.cc
+On your local repository, Call your Scenario DetNetWiFi_Scenariox.cc
 
 * create a folder under ns-3.34/scratch/DetNetWiFi_Scenariox/
 * ensure adequate commenting and authoring in accordance with the fortiss IIOT rules (check the internal wiki)
 * Check .gitignore on the folder scratch, and ensure your directory is visible!
 
-## 3. Pushing your own code to the main branch
-
-* After verification by supervisor and by Rute Sofia, code can be pushed
 
 
 # Credits
-* Overall code check-up: Rute C. Sofia, Mitula Donga (starting from: July 2022)
+* Overall code check-up: Rute C. Sofia, Mitula Donga 
 * Time synchronisation aspects, FTM, time model: Sugandh Huthanally Mohan
 * Initial Scheduling, TAS integration, TWT aspects: Chitiphat Chongaroonngamsaeng
 * Frame preemption validation: Chitiphat Chongaroonngamsaeng
