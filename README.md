@@ -161,11 +161,18 @@ make
 We provide an example, the DetNetWiFiScenario1 example, which is based on the modelling of the DetNetWiFi demonstrator. Currently the model considers 1 TSN wired region and 2 OBSSs.
 
 ## 3.1 TSNWiFi.cc
-- The TSNWiFi example, available in scratch/TSNWiFi, provides a basic DetNetWiFi scenario interconnecting 1 wired TSN region with 1 WTSN region.
+- The TSNWiFi example, available in [scratch/TSNWiFi](https://git.fortiss.org/iiot/detnetwifi-ns3/-/tree/main/ns-3.34/scratch/TSNWifi), provides a basic TSN wired/wireless scenario interconnecting 1 wired TSN region with 1 WTSN region.
 
-cd source/ns-3.34/
+cd <yourpath>/ns3-34/
 
-./waf --run scratch/TSNWiFi/TSNWifi
+./waf --run scratch/TSNWiFi/TSNWifi.cc
+
+## 3.2 DetNetWiFi.cc
+- The DetNetWiFi_Scenario1.cc example, available in [scratch/DetNetWifi_Scenario1](https://git.fortiss.org/iiot/detnetwifi-ns3/-/tree/main/ns-3.34/scratch/DetNetWifi_Scenario1), provides an OBSS scenario with 2 APs (2 BSSs) and multiple STAs.
+
+cd <yourpath>/ns3-34/
+
+./waf --run DetNetWiFi_Scenario1
 
 ## 3.2. How to use iPerf
 
@@ -179,18 +186,19 @@ Note: Example of how to use iperf is in "iperf-example" folder, including the ip
 
 cat files-0/var/log/*/stdout
 
-# 4. fortiss Team: Contributing
+# 4. fortiss Team: How to work internally on the DetNetWiFi Framework
 - rely on a separate branch, featurename-yourinitials
 
 ## 4.1 Add a new Example to the Framework
 
 Call your Scenario DetNetWiFi_Scenariox.cc
 
-* create a folder under ns-3.34/scratch/TSNWiFi/
+* create a folder under ns-3.34/scratch/DetNetWiFi_Scenariox/
 * ensure adequate commenting and authoring in accordance with the fortiss IIOT rules (check the internal wiki)
 
-## 3. Pushing your own code
+## 3. Pushing your own code to the main branch
 
+* After verification by supervisor and by Rute Sofia, code can be pushed
 
 
 # Credits
@@ -198,5 +206,5 @@ Call your Scenario DetNetWiFi_Scenariox.cc
 * Time synchronisation aspects, FTM, time model: Sugandh Huthanally Mohan
 * Initial Scheduling, TAS integration, TWT aspects: Chitiphat Chongaroonngamsaeng
 * Frame preemption validation: Chitiphat Chongaroonngamsaeng
-* Multi-AP coordination: Ahmed Ansari, Manel Khelifi
+* Multi-AP co-OFDMA coordination: Ahmed Ansari, Manel Khelifi
 * Multi-AP adaptive scheduling aspects: Kamal Arumugam, Victor Banos
