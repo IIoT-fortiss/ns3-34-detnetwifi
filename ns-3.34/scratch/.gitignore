@@ -1,8 +1,7 @@
-# Ignore everything on scratch by default, except the provided examples
+# exclude everything except the DetNetWifi valid examples
 /*
-!.gitignore
-!subdir/
-!scratch-simulator.cc
+    !/foo
+    /foo/*
 !TSNWifi/
 !DetNetWifi/
 !DetNetWifi_FTMexample/
