@@ -12,7 +12,7 @@ The framework holds the following components:
 
 * Fine Time Measurement protocol based synchronisation, as  [Documentation, Fine time Measurement protocol based synchronization](https://git.fortiss.org/iiot/detnetwifi-ns3/-/blob/main/Documentation/TSNWiFi_TimeSync-7.pdf). The framework holds the FTM-PTP synchronisation proposal developed in the context of the fortiss project TSNWiFi. The FTM code (synchronisation) has been adapted from the TU Berlin FTM code for localization, available here: https://github.com/tkn-tub/wifi-ftm-ns3. 
 
-* Examples: TSNWiFi.cc holds an example with 1 TSN wired region interconnected to 1 WTSN region. DetNetWiFi.cc holds an example for OBSS WTSN regions.
+* Examples: Examples are available under ns-3.34/scratch/. [TSNWiFi.cc](https://git.fortiss.org/iiot/detnetwifi-ns3/-/tree/main/ns-3.34/scratch/TSNWifi) holds an example with 1 TSN wired region interconnected to 1 WTSN region. [DetNetWiFi.cc](https://git.fortiss.org/iiot/detnetwifi-ns3/-/tree/main/ns-3.34/scratch/DetNetWifi_Scenario1) holds an example for OBSS WTSN regions.
 
 * [Documentation](./Documentation). Tutorials on the framework; scientific publications, etc.
 
