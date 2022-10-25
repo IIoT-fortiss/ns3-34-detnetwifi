@@ -8,7 +8,7 @@
  * File includes our proposed modelling for a multi-AP Co-OFDMA probabilistic approach, where x APs (currently 2)
  * share a channel based on probabilities, in an attempt to optimize shared resources across overlapping areas
  * The scenario is based on the TSNWifi scenario, so the 2 APs connect to the wired part (1 AP to each switch)
- * However, for the co-OFDMA experiments, we consider only the wireless elements
+ * However, for the co-OFDMA experiments, we consider only the wireless elements AP1, AP2, W1 and W3.
  *
  *    W3 -- AP1 -----                             ---- ETH1
 *                    \                            \ 
@@ -483,7 +483,7 @@ main (int argc, char *argv[])
 	AP2Devices.Add(switchAP2Link.Get(1)); //link to switch0 and AP2
 	switch0Link.Add(switchAP2Link.Get(0)); // link to AP2 and switch0
 
-	// Create the csma links, from each terminal to the switch1 
+	// Create the CSMA links, from each terminal to the switch1 
 	CsmaHelper csma; 
 	csma.SetChannelAttribute ("DataRate", StringValue ("10Mbps"));
 	csma.SetChannelAttribute ("Delay", TimeValue (NanoSeconds (560)));
@@ -647,9 +647,10 @@ main (int argc, char *argv[])
 	//stack.Install(wifiStaNodeContainer);
 
 
-	// ======================================================================
-	// Scheduling the packets
-	// ----------------------------------------------------------------------
+	/******************************************************************************
+     *
+    * This next part of the code is used to set up the wired transmission with TAS
+    **************************************************************************************/
 	TrafficControlHelper tsnHelperBBB1, tsnHelperBBB2, tsnHelperSwitch1, tsnHelperSwitch0;
 	NetDeviceListConfig schedulePlanBBB1, schedulePlanBBB2, schedulePlanSwitch1,schedulePlanSwitch0;
 	scheduleDuration = Seconds(1);
@@ -670,6 +671,7 @@ main (int argc, char *argv[])
 		schedulePlanSwitch0.Add(MilliSeconds(50),{0,0,0,0,0,1,0,0});
 	}
 
+   // refer to the TSNWiFi example, traffic priorities setting up. Here, 3 Ethernet nodes have the same priority.
 	StaPrio bbb3;
 	bbb3.SetPrio(5);
 	bbb3.install(wireDevices.Get(nWire-3));
@@ -704,13 +706,10 @@ main (int argc, char *argv[])
 	//QueueDiscContainer b = tsnHelperSwitch0.Install (switchAPLink.Get(0));
 
 
-
-	
-	
-	
-	// ======================================================================
-	// Assign IP Addresses to devices
-	// ----------------------------------------------------------------------
+	/******************************************************************************
+     *
+     * Assign IPs
+     **************************************************************************************/
 
 	Ipv4AddressHelper address;
 
@@ -727,7 +726,7 @@ main (int argc, char *argv[])
 	AP2Interfaces = address.Assign (AP2Devices); 
 	
 	
-	// BSS 1
+	// BSS 1 Addresses, 192.168.1.0/24, served by AP1
 	Ipv4AddressHelper address1;
 	address1.SetBase ("192.168.1.0", "255.255.255.0");
 	Ipv4InterfaceContainer AP1WifiInterfaces,AP2WifiInterfaces; 
@@ -739,7 +738,7 @@ main (int argc, char *argv[])
 	Ipv4InterfaceContainer sta1Interfaces,sta2Interfaces;
 	sta1Interfaces = address1.Assign (sta1Devices);
 	
-	// BSS2
+	// BSS2 IP addresses, 12.0.0.0/24. served by AP2
 	address1.SetBase ("12.0.0.0", "255.255.255.0");
 	
 	// AP2
@@ -751,9 +750,9 @@ main (int argc, char *argv[])
 	
 	
 	
-	// ======================================================================
-	// Install bridging code on each switch
-	// ----------------------------------------------------------------------
+	/******************************************************************************************
+      * Set up the bridging on switches
+      ****************************************************************************************/
 	BridgeHelper bridge;
 	
 	NetDeviceContainer switch0DeviceContainer;
@@ -764,6 +763,8 @@ main (int argc, char *argv[])
 	
 	Ipv4InterfaceContainer switchIpInterfaces;
 	switchIpInterfaces = address.Assign(switch0DeviceContainer);	
+
+
 	// ======================================================================
 	// Iperf Setup correspond to iperf-setup.cc in DCE
 	// ----------------------------------------------------------------------
@@ -798,7 +799,9 @@ main (int argc, char *argv[])
 	source->Connect (remote);
 	Ptr<Ipv4> ipv4get = switchNodeContainer.Get(0)->GetObject<Ipv4> ();
 
-	/* FTM - Setting FTM params to start a session */
+	/* FTM - Setting FTM params to start a session 
+	 * NOT REQUIRED if you are not using FTM
+	 */
 	Ptr<NetDevice> ap_ftm = ap1Devices.Get(0);
 	Ptr<NetDevice> sta_ftm = sta1Devices.Get(0);
 	Address recvAddr_ftm = ap_ftm->GetAddress();
@@ -807,7 +810,10 @@ main (int argc, char *argv[])
 	Ptr<WifiNetDevice> wifi_ap_ftm = ap_ftm->GetObject<WifiNetDevice>();
 	Ptr<WifiNetDevice> wifi_sta_ftm = sta_ftm->GetObject<WifiNetDevice>();	
 
-	//set the default FTM params through the attribute system
+	/* FTM - Setting FTM params to start a session 
+	 * Setting default FTM parameters - can be commented out if not using FTM
+	 */
+	
 	FtmParams ftm_params;
 	ftm_params.SetNumberOfBurstsExponent(2); //2 bursts
 	ftm_params.SetBurstDuration(7); //8 ms burst duration, this needs to be larger due to long processing delay until transmission
@@ -821,14 +827,13 @@ main (int argc, char *argv[])
 	/* Scheduling of FTM session */
 	Simulator::Schedule (Seconds(8),&GenerateTraffic, wifi_ap_ftm, wifi_sta_ftm, recvAddr_ftm, ftm_params, clock0, clock3);
 
-	//set time resolution to pico seconds for the time stamps, as default is in nano seconds. IMPORTANT
+	//FTM: set time resolution to pico seconds for the time stamps, as default is in nano seconds. IMPORTANT
 	Time::SetResolution(Time::PS);
 	Simulator::Stop (Seconds (simulationTime));
 
-	// ======================================================================
-	// UDP Setup
-	// ----------------------------------------------------------------------
-	
+/******************************************************************************************
+ * UDP Flow setup
+ ****************************************************************************************/	
 
 	ApplicationContainer serverApp1;
 	UdpServerHelper server1 (9);///checking with 7
@@ -844,10 +849,9 @@ main (int argc, char *argv[])
 	}
 
 
-	
-	// ======================================================================
-	// Switch trace application
-	// ----------------------------------------------------------------------
+	/******************************************************************************************
+      * Switch trace application
+      ****************************************************************************************/
 	Ptr<SwitchTraceApplication> trace1 = CreateObject<SwitchTraceApplication>();
 	trace1->SetNetDevice(switch1DeviceContainer.Get(0));
 	trace1->SetStartTime (Seconds (15.2));
@@ -860,60 +864,7 @@ main (int argc, char *argv[])
     	//trace2->SetStopTime (Seconds (simulationTime));
 	//switchNodeContainer.Get(0)->AddApplication(trace2);
 
-	// ======================================================================
-	// Sleep Resume cycle application
-	// ----------------------------------------------------------------------
-	/**
-	 * @brief Example installing SleepCycleApplication
-	 * 
-	 */
-	//SleepCycleSetup(wifiStaNodeContainer.Get(0), 3, Seconds(0.2), Seconds(simulationTime));
-
-	// ======================================================================
-	// Send action frame application
-	// ----------------------------------------------------------------------
-	/**
-	 * @brief Example installing SendActionFrameApplication
-	 * 
-	 */
-	/*
-	Time Frequency = MilliSeconds(100);
-	int StaID = 3;
-	int SpID = 1;
-	int WakeInterval = 100;
-	int WakeDuration = 50;
-	int WakeTime = 30;
-	Time StartTime = Seconds(1);
-	Time StopTime = Seconds(2);
-	//SendActionFrameSetup(APNodeContainer.Get(0), Frequency, StaID, SpID, WakeInterval, WakeDuration, WakeTime, StartTime, StopTime);
-	*/
-	// ======================================================================
-	// Video flow
-	// ----------------------------------------------------------------------
-	/**
-	 * The server will be sending the frames to the client. 
-	 * Meaning, STA will be client and BBB will be server.
-	*/
-	/*
-	VideoStreamClientHelper videoClient (wireInterfaces.GetAddress(nWire-2), 5000);
-    	ApplicationContainer clientAppVideo = videoClient.Install (wifiStaNodeContainer.Get(nWifi-2));
-    	clientAppVideo.Start (Seconds (0.5));
-    	clientAppVideo.Stop (Seconds (simulationTime));
-
-    	VideoStreamServerHelper videoServer (5000);
-    	videoServer.SetAttribute ("MaxPacketSize", UintegerValue (1440));
-    	//videoServer.SetAttribute ("FrameFile", StringValue ("./myscripts/TSNWifi/frameList.txt"));
-    	videoServer.SetAttribute ("FrameFile", StringValue ("./myscripts/TSNWifi/small.txt"));
-	//videoServer.SetAttribute ("Interval", TimeValue(Seconds (0.1)) ); //should be able to varies
-	videoServer.SetAttribute ("Maximal", IntegerValue(10)); //maximal interval between each packets in milliseconds, minimal will be 0.1 of maximimal
-
-    	ApplicationContainer serverAppVideo = videoServer.Install (wireStaNodeContainer.Get(nWire-2));
-    	serverAppVideo.Start (Seconds (0.5));
-    	serverAppVideo.Stop (Seconds (simulationTime-5));
-	*/
-	// ======================================================================
-	
-	
+		
 	Simulator::Schedule (Seconds (0), &Ipv4GlobalRoutingHelper::PopulateRoutingTables);
 	
 	FlowMonitorHelper flowmon;
