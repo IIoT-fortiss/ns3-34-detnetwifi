@@ -1,6 +1,11 @@
 /**
- * Copyright (C) fortiss GmbH
+ * Copyright (C) 2021, 2022 fortiss GmbH
  * @author Sugandh Huthanahally Mohan – huthanahally@fortiss.org
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation;
+ *
+
  * This file holds the declarations of all the functions required for time synchronization using FTM.
  */
 
