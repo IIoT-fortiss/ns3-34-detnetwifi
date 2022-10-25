@@ -7,6 +7,14 @@
  * Scenario has been used to explore multi-AP coordination approaches
  * File includes our proposed modelling for a multi-AP Co-OFDMA probabilistic approach, where x APs (currently 2)
  * share a channel based on probabilities, in an attempt to optimize shared resources across overlapping areas
+ * The scenario is based on the TSNWifi scenario, so the 2 APs connect to the wired part (1 AP to each switch)
+ * However, for the co-OFDMA experiments, we consider only the wireless elements
+ *
+ *    W3 -- AP1 -----                             ---- ETH1
+*                    \                            \ 
+ *    W2             \-- switch0 --- switch1 ----------ETH2
+ *                   \                             \
+ *    W1 -- AP2 -----\                             \    ETH3
  */
 
 #include "ns3/core-module.h"
@@ -104,7 +112,7 @@ void UDPFlows(Ipv4InterfaceContainer& server,NodeContainer& client){
 }
 
 /**
- * Definition of APs
+ * Definition of APs for debugging purposes
  */
 
 	WifiSetup *WAP1;
@@ -379,6 +387,8 @@ main (int argc, char *argv[])
 	bool useExtendedBlockAck {false};
 	nWire = nWire == 0 ? 3 : nWire;
 	int trafficNo = 1;
+
+	//TODO next lines will be used to allow the definition of the topology via the command line. NOT YET WORKING
 	CommandLine cmd;
 	cmd.AddValue("nWire", "Number of wired nodes", nWire);
 	cmd.AddValue("nWifi", "Number of wireless STAs", nWifi);
@@ -395,6 +405,12 @@ main (int argc, char *argv[])
 	cmd.Parse(argc, argv);
 	Config::SetDefault ("ns3::WifiDefaultAckManager::DlMuAckSequenceType",
                           EnumValue (WifiAcknowledgment::DL_MU_TF_MU_BAR));
+	
+	/*
+	 * LOGGING: comment out the features you do not need. For instance, if you are not using synchronization, comment out
+	 * the clock logs
+	 ***/
+
 	if (verbose) {
 		
 		LogComponentEnable("UdpL4Protocol", LOG_LEVEL_ALL);
@@ -415,14 +431,15 @@ main (int argc, char *argv[])
 	sendPeriod = MilliSeconds(250);
 	CallbackValue timeSource = MakeCallback(&callbackfunc);
 
-	//enable FTM through attribute system
+	//Activate FTM IF you need it
 	Config::SetDefault ("ns3::RegularWifiMac::FTM_Enabled", BooleanValue(true));
 
-	// ======================================================================
-	// Create Devices and each connections between devices
-	// ----------------------------------------------------------------------
-	
+	/**
+	* Next, create all devices
+ 	*/	
 	//Create devices	
+	
+	//TODO: dynamic topology, where setup of devices is performed via arrays
 	NodeContainer wireStaNodeContainer;
 	wireStaNodeContainer.Create(nWire);
 	NodeContainer switchNodeContainer;
@@ -431,11 +448,13 @@ main (int argc, char *argv[])
 	AP1NodeContainer.Create(1);//AP1
 	AP2NodeContainer.Create(1);//AP2
 	NodeContainer wifi1StaNodeContainer,wifi2StaNodeContainer;
-  wifi1StaNodeContainer.Create (2);
+    wifi1StaNodeContainer.Create (2);
 	wifi2StaNodeContainer.Create (1);
 
 	
-	// Create link between switches
+	/* This scenario does not rely on the switching part. So these aspects can be commented out
+	 * Reason to have it here is due to having this scenario based on the TSNWifi scenario
+ 	*/	
 	CsmaHelper csmaX;
 	csmaX.SetChannelAttribute ("DataRate", StringValue ("100Mbps"));
 	csmaX.SetChannelAttribute ("Delay", TimeValue (NanoSeconds (10560)));
@@ -447,22 +466,22 @@ main (int argc, char *argv[])
 	NetDeviceContainer switch0Link;
 	switch0Link.Add(switchFullLink.Get(0));
 
-	// Create link between switch0 and AP0
+	// Create links between APs and Switches. Only required for the purpose of wired to wireless communication via UDP
 	CsmaHelper csmaY;
 	csmaY.SetChannelAttribute ("DataRate", StringValue ("100Mbps"));
 	csmaY.SetChannelAttribute ("Delay", TimeValue (NanoSeconds (6560)));
 	NetDeviceContainer switchAPLink,switchAP2Link;
-	switchAPLink = csmaY.Install (NodeContainer(switchNodeContainer.Get (0), AP1NodeContainer));
+	switchAPLink = csmaY.Install (NodeContainer(switchNodeContainer.Get (0), AP1NodeContainer)); // Wired link to AP1
 
 	switchAP2Link = csmaY.Install (NodeContainer(switchNodeContainer.Get (0), AP2NodeContainer));// Wired link to AP2
 	
 	// Create container for the link and devices
 	NetDeviceContainer APDevices,AP2Devices;
-	APDevices.Add(switchAPLink.Get(1)); //link to switch0 and AP0
-	switch0Link.Add(switchAPLink.Get(0)); // link to AP0 and switch0
+	APDevices.Add(switchAPLink.Get(1)); //link to switch0 and AP1
+	switch0Link.Add(switchAPLink.Get(0)); // link to AP1 and switch0
 
-	AP2Devices.Add(switchAP2Link.Get(1)); //link to switch0 and AP1
-	switch0Link.Add(switchAP2Link.Get(0)); // link to AP1 and switch0
+	AP2Devices.Add(switchAP2Link.Get(1)); //link to switch0 and AP2
+	switch0Link.Add(switchAP2Link.Get(0)); // link to AP2 and switch0
 
 	// Create the csma links, from each terminal to the switch1 
 	CsmaHelper csma; 
@@ -479,9 +498,9 @@ main (int argc, char *argv[])
 	}
 	switch1Link.Add(switchFullLink.Get (1));
 
-	// ======================================================================
-	// Installing local clock
-	// ----------------------------------------------------------------------
+	/********************************************************************************************
+	 * CLOCK MODEL: only required for time sync purposes
+	 ********************************************************************************************/
 
 	GlobalValue::Bind ("SimulatorImplementationType", StringValue ("ns3::LocalTimeSimulatorImpl"));
 	NodeContainer AllNodeContainer =NodeContainer(wireStaNodeContainer,wifi2StaNodeContainer);
@@ -539,46 +558,18 @@ main (int argc, char *argv[])
 	AP2NodeContainer.Get(0)->AggregateObject (clock2);
 	wifi1StaNodeContainer.Get(0)->AggregateObject (clock3);
 
+/********************************************************************************************
+ * END OF CLOCK MODEL: only required for time sync purposes
+ ********************************************************************************************/
 
-	// ======================================================================
-	// Adding mobility to APs and nodes
-	// ----------------------------------------------------------------------
-	/*MobilityHelper mobility;
-	int dw3,dw2,dw1;
+
+/********************************************************************************************
+ * AP and STA positioning via the ns-3 Mobility Helper
+ ********************************************************************************************/
 	
-
-	dw3 = 20; //distance of w3 from AP1 (reference point AP1);
-	dw2 = 60; //distance of w2 from AP1;	
-	dw1 = 100; //distance of w1 from AP1;	
-
-
-	Ptr<ListPositionAllocator> positionAllocAP1 = CreateObject<ListPositionAllocator> ();
-  	positionAllocAP1->Add (Vector (40, 0, 0)); //Position of AP1 (at 40,0,0)
-	positionAllocAP1->Add (Vector (dw3, 0.0, 0.0)); 
-	positionAllocAP1->Add (Vector (dw2, 0.0, 0.0));
-  	mobility.SetPositionAllocator (positionAllocAP1);
-	mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-  	mobility.Install(AP1NodeContainer);
-	mobility.Install (wifi1StaNodeContainer);
-	
-	Ptr<ListPositionAllocator> positionAllocAP2 = CreateObject<ListPositionAllocator> ();
-  	positionAllocAP2->Add (Vector (80, 0, 0));//Position of AP2 20m from AP1
-	positionAllocAP2->Add (Vector (dw1, 0, 0));
-  	mobility.SetPositionAllocator (positionAllocAP2);
-	mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
-  	mobility.Install(AP2NodeContainer);
-	mobility.Install(wifi2StaNodeContainer);
-
-	//int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1)); verifying distance
-
-	//NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
-	*/
-
-
-	// ======================================================================
-  // Adding mobility to APs and nodes
-  // ----------------------------------------------------------------------
         MobilityHelper mobility;
+
+		// TODO: improve the setup of distance parameters, via a more dynamic approach, e.g.:
         //int dw3,dw2,dw1;
 
         //dw3 = 15; //distance of w3 from AP1 (reference point AP1);
@@ -594,18 +585,20 @@ main (int argc, char *argv[])
         positionAllocAP2->Add (Vector (80, 0, 0));//Position of AP2 20m from AP1
         mobility.SetPositionAllocator (positionAllocAP2);
         mobility.Install(AP2NodeContainer);
+
+		// Code to verify distances set
         //int checkdist = mobility.GetDistanceSquaredBetween(APNodeContainer.Get(0),wifiStaNodeContainer.Get(1));
         //NS_LOG_UNCOND("\n Distance between APs =" << checkdist);
 
 
         Ptr<ListPositionAllocator> positionAllocstaw3 = CreateObject<ListPositionAllocator> ();
-        positionAllocstaw3->Add (Vector (35, 0.0, 0.0)); //Position of W3, close to AP1
+        positionAllocstaw3->Add (Vector (35, 0.0, 0.0)); //Position of W3, close to AP1 (served by AP1)
         mobility.SetPositionAllocator (positionAllocstaw3);
         mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
         mobility.Install (wifi1StaNodeContainer.Get(0));
 
         Ptr<ListPositionAllocator> positionAllocstaw1 = CreateObject<ListPositionAllocator> ();
-        positionAllocstaw1->Add (Vector (75, 0.0, 0.0)); //Position of W1, close to AP2
+        positionAllocstaw1->Add (Vector (75, 0.0, 0.0)); //Position of W1, close to AP2 (served by AP2)
         mobility.SetPositionAllocator (positionAllocstaw1);
         mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
         mobility.Install (wifi2StaNodeContainer);
@@ -618,9 +611,9 @@ main (int argc, char *argv[])
 
 
 
-	// ======================================================================
-	// Create Wifi helper
-	// ----------------------------------------------------------------------
+	/********************************************************************************************
+     * Setting up of WiFi devices, SSIDs, channels, etc
+     ********************************************************************************************/
 	
 	NetDeviceContainer ap1Devices, sta1Devices,ap2Devices,sta2Devices;
 	std::string ssidname={"AP1"};//SSID of AP1
@@ -652,6 +645,7 @@ main (int argc, char *argv[])
 	stack.Install(switchNodeContainer);
 	//stack.Install(APNodeContainer);	
 	//stack.Install(wifiStaNodeContainer);
+
 
 	// ======================================================================
 	// Scheduling the packets
