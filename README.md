@@ -201,10 +201,8 @@ Note: Example of how to use iperf is in "iperf-example" folder, including the ip
 
 cat files-0/var/log/*/stdout
 
-# 4. fortiss Team: How to work internally on the DetNetWiFi Framework
-- rely on a separate branch, featurename-yourinitials
 
-## 4.1 Creating a new Example Scenario
+# 4/ Creating a new Example Scenario
 
 On your local repository, Call your Scenario DetNetWiFi_Scenariox.cc
 
