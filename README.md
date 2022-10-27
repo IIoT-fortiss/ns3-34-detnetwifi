@@ -106,7 +106,7 @@ apt get install flex
 
 ## 2.2 Copy our repository
 
-git clone https://git.fortiss.org/iiot/detnetwifi-ns3.git
+git clone https://git.fortiss.org/iiot_external/detnetwifi-ns3.git
 
 
 - Move to ns-3.34 folder
