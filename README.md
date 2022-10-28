@@ -159,10 +159,14 @@ make
 # 3. Run the ns-3 DetNetWiFi Examples
 We provide an example, the DetNetWiFiScenario1 example, which is based on the modelling of the DetNetWiFi demonstrator. Currently the model considers 1 TSN wired region and 2 OBSSs.
 
+For ns-3 logging, etc., check https://www.nsnam.org/docs/release/3.7/tutorial/tutorial_21.html
+
 ## 3.1 TSNWiFi.cc
 - The TSNWiFi example, available in [scratch/TSNWiFi](https://git.fortiss.org/iiot/detnetwifi-ns3/-/tree/main/ns-3.34/scratch/TSNWifi), provides a basic TSN wired/wireless scenario interconnecting 1 wired TSN region with 1 WTSN region.
 
 cd <yourpath>/ns3-34/
+
+export NS_LOG=UdpEchoClientApplication=level_all
 
 ./waf --run scratch/TSNWiFi/TSNWifi.cc
 
