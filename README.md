@@ -188,9 +188,9 @@ On your local repository, Call your Scenario DetNetWiFi_Scenariox.cc
 
 
 # Credits
-* Overall code check-up: Rute C. Sofia, Mitula Donga 
+* Overall code check-up: Rute C. Sofia, Sugandh Huthanahally Mohan
 * Time synchronisation aspects, FTM, time model: Sugandh Huthanally Mohan
 * Initial Scheduling, TAS integration, TWT aspects: Chitiphat Chongaroonngamsaeng
 * Frame preemption validation: Chitiphat Chongaroonngamsaeng
 * Multi-AP co-OFDMA coordination: Ahmed Ansari, Manel Khelifi
-* Multi-AP adaptive scheduling aspects: Kamal Arumugam, Victor Banos
+* Multi-AP adaptive scheduling aspects: Chitiphat Chongaroonngamsaeng, Sugandh Huthanahally Mohan, Ahmed Ansari
